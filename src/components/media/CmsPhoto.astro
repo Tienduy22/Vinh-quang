@@ -1,0 +1,12 @@
+---
+import {Image} from "emdash/ui";
+import {resolveMediaUrl} from "./media-url";
+import type {MediaValue} from "emdash";
+interface Props {image?:MediaValue|null;class?:string;loading?:"lazy"|"eager";decorative?:boolean;}
+const {image,class:cls,loading="lazy",decorative=false}=Astro.props;const raw=image as unknown as {id?:string;provider?:string;url?:string;src?:string;meta?:{storageKey?:string}}|undefined;
+// Do not bypass the EmDash optimizer for locally stored MediaValue objects.
+const local=raw?.provider==="local"&&!!raw.id&&!!raw.meta?.storageKey;
+const src=!local&&(raw?.src||raw?.url)?resolveMediaUrl(image):undefined;
+const renderedImage=image&&typeof image==="object"&&decorative?{...image,alt:""}:image;
+---
+{src?<img class={cls} src={src} alt={decorative?"":typeof image==="object"&&image?image.alt||"":""} width={typeof image==="object"&&image?image.width:undefined} height={typeof image==="object"&&image?image.height:undefined} loading={loading} decoding="async"/>:image&&<Image image={renderedImage!} class={cls} loading={loading}/>}

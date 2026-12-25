@@ -1,0 +1,48 @@
+---
+import {env} from "cloudflare:workers";
+import {configuredClosedDates} from "../lib/service-request/form-policy";
+import {requestSecurity} from "../lib/service-request/request-security";
+import { readPage, normalizedPagination } from "@components/navigation";
+import { pageView } from "@site/config/page-view";
+import { seoOrigin } from "@site/config/seo-origin";
+import {legacyPath,brandShortcut} from "@site/config/url-policy";
+import {decodeSlug,getEmDashEntry,getTaxonomyTermsWithCacheHint,getSeoMeta,getMenuWithCacheHint,getMenus} from "emdash";
+import {originalPublicationDate} from "@components/post";
+import Base from "@layouts/Base.astro";
+import {resolveMediaUrl} from "@components/media";
+import {loadListing,loadServiceListing} from "@queries/listing";
+import PageDetail from "@site/compositions/PageDetail.astro";
+import {resolveSiteLocale,createDateFormatter} from "@site/config/locale";
+import {entryHref,homeHref,termHref,searchPath} from "@site/config/url-policy";
+const security=requestSecurity();
+const formSecurity={valid:security.valid,enabled:security.enabled,siteKey:security.siteKey};
+const closedDates=configuredClosedDates((env as unknown as {VQ_BOOKING_CLOSED_DATES?:string}).VQ_BOOKING_CLOSED_DATES);
+const locale=resolveSiteLocale(Astro.currentLocale);const slug=decodeSlug(Astro.params.slug);
+if(!slug)return new Response(null,{status:404});
+const brandRedirect=brandShortcut(Astro.url);
+if(brandRedirect)return Astro.redirect(brandRedirect,301);
+if(slug==="trang-chu")return Astro.redirect(homeHref(locale),301);
+// Legacy success page must not simulate a completed submission.
+if(slug==="da-gui-cau-hoi-thanh-cong")return Astro.redirect("/hoi-dap-ve-o-to/",302);
+const r=await getEmDashEntry("pages",slug,{locale});if(r.error)return new Response("Không thể tải trang",{status:500});if(!r.entry||r.fallbackLocale)return new Response(null,{status:404});
+const page=r.entry,d=pageView(page.data);const pageHref=entryHref("pages",page,locale);if(legacyPath("pages",slug)&&Astro.url.pathname!==pageHref)return Astro.redirect(pageHref+Astro.url.search,301);const requestedPage=readPage(Astro.url);const category=Astro.url.searchParams.get("category")||undefined;const tag=Astro.url.searchParams.get("tag")||undefined;const type=Astro.url.searchParams.get("type")||undefined;const brand=slug==="hoi-dap"?(Astro.url.searchParams.get("brand")||undefined):undefined;
+const seo=getSeoMeta(page,{ defaultTitle: d.title, defaultDescription: d.excerpt, siteUrl:seoOrigin(Astro.url),path:pageHref,defaultOgImage:resolveMediaUrl(d.hero_image,Astro.url.origin)});if(Astro.cache?.enabled){Astro.cache.set(r.cacheHint);}
+let cards:{title:string;excerpt?:string;image?:typeof d.featured_image;href:string;kind:string;price?:string;manufacturer?:string;origin?:string;sku?:string;published?:{label:string;datetime:string};terms?:{label:string;href:string}[]}[]=[];
+let filters:{label:string;slug:string;href:string}[]=[];let pageNumber=1;let totalPages=1;let totalItems=0;
+const equipment=d.equipment_items??[];
+let contactItems:{label:string;url:string}[]=[];let mapEmbed:string|undefined;
+if(slug==="lien-he"||slug==="dat-lich-bao-duong-sua-chua"){const [contact,menus]=await Promise.all([getMenuWithCacheHint("shell-contact",{locale}),getMenus({locale})]);addCache(contact);if(menus.some(m=>m.name==="shell-contact"&&m.locale===locale))contactItems=(contact.data?.items??[]).map(x=>({label:x.label,url:x.url}));const map=contactItems.find(x=>x.url.startsWith("https://www.google.com/maps/search/"));if(map){const q=new URL(map.url).searchParams.get("query");if(q)mapEmbed=`https://maps.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;}}
+function addCache(x:{cacheHint:typeof r.cacheHint}){if(Astro.cache?.enabled)Astro.cache.set(x.cacheHint);}
+function pagination(list:{pageNumber:number;totalPages:number;totalItems:number}){({pageNumber,totalPages,totalItems}=list);}
+if(slug==="dich-vu"){
+ const list=await loadServiceListing(locale,requestedPage,["line"]);if(list.error)return new Response("Không thể tải dịch vụ",{status:500});addCache(list);
+ cards=list.entries.map(e=>({title:e.data.display_title||e.data.title,excerpt:e.data.excerpt,image:e.data.featured_image,href:entryHref("services",e,locale),kind:"services",terms:list.getTerms("line",e.data.id).map(t=>({label:t.label,href:termHref("line",t,locale)}))}));pagination(list);
+}else if(slug==="san-pham"){
+ const terms=await getTaxonomyTermsWithCacheHint("type",{locale,includeCounts:false});addCache(terms);const selected=terms.data.find(t=>t.slug===type);filters=terms.data.map(t=>({label:t.label,slug:t.slug,href:`?type=${encodeURIComponent(t.slug)}`}));const list=await loadListing("products",{locale,limit:24,page:requestedPage,where:selected?{type:selected.slug}:undefined,includeTerms:["type"]});if(list.error)return new Response("Không thể tải phụ tùng",{status:500});addCache(list);cards=list.entries.map(e=>({title:e.data.title,excerpt:e.data.excerpt,image:e.data.featured_image,href:entryHref("products",e,locale),kind:"products",manufacturer:e.data.manufacturer,origin:e.data.origin,sku:e.data.sku,price:e.data.price_on_request?e.data.price_label:e.data.price!=null?`${e.data.price.toLocaleString("vi-VN")} ₫`:undefined,terms:list.getTerms("type",e.data.id).map(t=>({label:t.label,href:termHref("type",t,locale)}))}));pagination(list);
+}else if(slug==="hoi-dap"||slug==="tin-tuc"){
+ const [terms,topicTerms]=await Promise.all([getTaxonomyTermsWithCacheHint("category",{locale,includeCounts:false}),slug==="hoi-dap"?getTaxonomyTermsWithCacheHint("tag",{locale,includeCounts:false}):Promise.resolve(undefined)]);addCache(terms);const categoryPolicy=d.archive_category||"";const allowed=categoryPolicy.startsWith("exclude:")?terms.data.filter(t=>t.slug!==categoryPolicy.slice(8)):terms.data.filter(t=>!categoryPolicy||t.slug===categoryPolicy);const selected=allowed.find(t=>t.slug===category);if(topicTerms)addCache(topicTerms);const topicSlugs=new Set((d.archive_topic_tags??[]).map(x=>x.term_slug).filter(Boolean));const topics=topicTerms?.data.filter(t=>topicSlugs.has(t.slug))??[];const selectedTag=topics.find(t=>t.slug===tag);const brandTerm=slug==="hoi-dap"&&brand?topicTerms?.data.find(t=>t.slug===`xe-o-to-${brand.trim().toLocaleLowerCase("vi").replace(/\s+/g,"-").replace(/^xe-o-to-/,"")}`):undefined;filters=slug==="hoi-dap"?(topics.map(t=>({label:t.label,slug:t.slug,href:`?${new URLSearchParams({...(brand?{brand}:{}),tag:t.slug})}`}))):allowed.map(t=>({label:t.label,slug:t.slug,href:`?category=${encodeURIComponent(t.slug)}`}));
+ if(allowed.length&&(!brand||brandTerm)){const list=await loadListing("posts",{locale,limit:12,page:requestedPage,postBrand:brandTerm?{name:brandTerm.slug.replace(/^xe-o-to-/,""),tag:brandTerm.slug}:undefined,where:{category:selected?.slug||allowed.map(t=>t.slug),...(selectedTag?{tag:selectedTag.slug}:{})},orderBy:{published_at:"desc"},includeTerms:["category"]});if(list.error)return new Response("Không thể tải bài viết",{status:500});addCache(list);cards=list.entries.map(e=>{const date=originalPublicationDate(e.data);return {title:e.data.title,excerpt:e.data.excerpt,image:e.data.featured_image,href:entryHref("posts",e,locale),kind:"posts",published:date?{label:createDateFormatter(locale)(date),datetime:date.toISOString()}:undefined,terms:list.getTerms("category",e.data.id).map(t=>({label:t.label,href:termHref("category",t,locale)}))}});pagination(list);}
+}
+if (["dich-vu","san-pham","hoi-dap","tin-tuc"].includes(slug)) { const normalized=normalizedPagination(Astro.url,{page:totalPages}); if(normalized)return Astro.redirect(normalized,301); }
+---
+<Base title={seo.title} description={seo.description} image={seo.ogImage} canonical={new URL(pageHref,seoOrigin(Astro.url)).href} robots={requestedPage>1||category||tag||type||brand?"noindex,follow":seo.robots} content={{collection:"pages",id:d.id,slug:page.id}}><PageDetail {formSecurity} {closedDates} {slug} data={d} {cards} {filters} {pageNumber} {totalPages} {totalItems} paginationUrl={Astro.url} {equipment} {contactItems} {mapEmbed} selectedFilter={slug==="hoi-dap"?tag:type||category} {brand} searchHref={searchPath} homeHref={homeHref(locale)}/></Base>

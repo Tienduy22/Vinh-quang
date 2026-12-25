@@ -1,0 +1,33 @@
+---
+import type { SiteHeaderProps } from "./shell-contract";
+import { searchPath } from "@site/config/url-policy";
+interface Props extends SiteHeaderProps {}
+const {identity,items=[],contactItems=[],searchItems=[],homeHref,labels,currentPath,menuAvailable}=Astro.props;
+const nav=(items??[]).filter(x=>x.url!==homeHref);
+const isCurrent=(href:string)=>{const target=href.replace(/\/$/, "");const current=currentPath?.replace(/\/$/, "")??"";return !!target&&(current===target||current.startsWith(target+"/"));};
+const phone=contactItems.find(x=>x.url.startsWith("tel:")&&/tư vấn/i.test(x.label));
+const booking=contactItems.find(x=>x.url.startsWith("/"));
+const rescue=contactItems.find(x=>x.url.startsWith("tel:")&&/cứu hộ/i.test(x.label));
+const map=contactItems.find(x=>x.url.startsWith("https://")&&/maps/.test(x.url));
+---
+<header class="header" id="header" data-header-menu-state={menuAvailable ? "exact" : "missing"}>
+ <div class="utility"><div class="container utility-inner">{map&&<a class="utility-address" href={map.url}><svg class="icon"><use href="#i-pin"/></svg>{map.label}</a>}<div class="utility-right">{phone&&<a class="utility-hotline" href={phone.url}><svg class="icon"><use href="#i-phone"/></svg>{phone.label}</a>}<span class="utility-sep"></span>{rescue&&<a class="utility-rescue" href={rescue.url}><svg class="icon"><use href="#i-truck"/></svg>{rescue.label}</a>}</div></div></div>
+ <div class="container header-inner">
+ <a class="brand" href={homeHref} aria-label={identity.siteTitle}>{identity.siteLogo?.url ? <img src={identity.siteLogo.url} alt={identity.siteLogo.alt||identity.siteTitle} width={identity.siteLogo.width} height={identity.siteLogo.height} /> : <strong>{identity.siteTitle}</strong>}</a>
+ <nav class="desktop-nav vq-header-nav" aria-label={labels.primaryNavigation}>{nav.map(x=><a href={x.url} aria-current={isCurrent(x.url)?"page":undefined}>{x.label}</a>)}</nav>
+ <div class="header-tools"><div class="vq-shell-search"><form method="get" action={searchPath} class="vq-header-search-form" role="search"><input type="search" name="q" class="vq-header-search-input" maxlength="300" placeholder={labels.searchPlaceholder} aria-label={labels.searchPlaceholder}/><button type="submit" aria-label="Tìm kiếm"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button></form></div>
+ {phone && <a class="header-call" href={phone.url} aria-label={phone.label}><svg class="icon"><use href="#i-phone"/></svg></a>}
+ {booking && <a class="button button-red header-book" href={booking.url}><svg class="icon"><use href="#i-calendar"/></svg>{booking.label}</a>}
+ <button id="menu-toggle" class="menu-toggle" aria-controls="mobile-menu" aria-expanded="false" aria-label={labels.openMenu} type="button"><svg class="icon"><use href="#i-menu"/></svg></button></div></div>
+ <nav class="mobile-menu" id="mobile-menu" hidden aria-label={labels.primaryNavigation}>
+ <form action={searchItems[0]?.url||searchPath} method="get" class="catalog-toolbar"><input type="search" name="q" placeholder={labels.searchPlaceholder} aria-label={labels.searchPlaceholder}/><button class="button button-red">Tìm kiếm</button></form>
+ {nav.map(x=><a href={x.url}>{x.label}</a>)}{booking&&<a href={booking.url}>{booking.label}</a>}{rescue&&<a class="mobile-rescue" href={rescue.url}>{rescue.label}</a>}
+ </nav>
+</header>
+<script>
+ const toggle=document.querySelector<HTMLButtonElement>("#menu-toggle");const menu=document.querySelector<HTMLElement>("#mobile-menu");
+ function close(){if(menu&&toggle){menu.hidden=true;toggle.setAttribute("aria-expanded","false");}}
+ toggle?.addEventListener("click",()=>{if(!menu)return;menu.hidden=!menu.hidden;toggle.setAttribute("aria-expanded",String(!menu.hidden));});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});menu?.querySelectorAll("a").forEach(x=>x.addEventListener("click",close));
+ window.matchMedia("(min-width:1281px)").addEventListener("change",e=>{if(e.matches)close();});
+</script>

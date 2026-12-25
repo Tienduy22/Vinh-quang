@@ -1,0 +1,7 @@
+---
+import RescueDocument from '@site/compositions/rescue/RescueDocument.astro';
+export const prerender=false;
+const id=Astro.params.id;
+if(!id||!(/^[0-9a-f-]{36}$/i.test(id)))return new Response('Không tìm thấy yêu cầu',{status:404,headers:{'Cache-Control':'no-store'}});
+---
+<RescueDocument title="Theo dõi cứu hộ" mode="tracking" resourceId={id}/>

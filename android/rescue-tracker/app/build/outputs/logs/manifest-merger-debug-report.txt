@@ -1,0 +1,77 @@
+-- Merging decision tree log ---
+manifest
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:1:1-13:12
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:1:1-13:12
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:1:1-13:12
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:1:1-13:12
+	package
+		INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+	android:versionName
+		INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+	android:versionCode
+		INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:1:11-69
+uses-permission#android.permission.INTERNET
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:2:5-66
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:2:22-64
+uses-permission#android.permission.ACCESS_FINE_LOCATION
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:3:5-78
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:3:22-76
+uses-permission#android.permission.ACCESS_COARSE_LOCATION
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:4:5-80
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:4:22-78
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:5:5-76
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:5:22-74
+uses-permission#android.permission.FOREGROUND_SERVICE_LOCATION
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:6:5-85
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:6:22-83
+application
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:7:5-12:19
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:7:5-12:19
+	android:extractNativeLibs
+		INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+	android:label
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:7:18-51
+	android:theme
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:7:89-152
+	android:usesCleartextTraffic
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:7:52-88
+activity#com.vinhquang.rescuetracker.MainActivity
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:8:9-10:20
+	android:exported
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:8:48-71
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:8:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:9:13-154
+action#android.intent.action.MAIN
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:9:28-79
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:9:36-77
+category#android.intent.category.LAUNCHER
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:9:79-138
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:9:89-136
+service#com.vinhquang.rescuetracker.ShiftLocationService
+ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:11:9-122
+	android:exported
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:11:55-79
+	android:foregroundServiceType
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:11:80-120
+	android:name
+		ADDED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml:11:18-54
+uses-sdk
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\AndroidManifest.xml

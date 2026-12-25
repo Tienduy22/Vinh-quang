@@ -1,0 +1,11 @@
+---
+import { seoOrigin } from "@site/config/seo-origin";
+import {decodeSlug,getEmDashEntry,getSeoMeta} from "emdash";
+import Base from "@layouts/Base.astro";
+import ProductDetail from "@site/compositions/ProductDetail.astro";
+import {resolveMediaUrl} from "@components/media";
+import {resolveSiteLocale} from "@site/config/locale";
+import {homeHref,collectionIndexHref,toTermLinks,entryHref} from "@site/config/url-policy";
+const locale=resolveSiteLocale(Astro.currentLocale);const slug=decodeSlug(Astro.params.slug);if(!slug)return new Response(null,{status:404});const r=await getEmDashEntry("products",slug,{locale});if(r.error)return new Response("Không thể tải sản phẩm",{status:500});if(!r.entry||r.fallbackLocale)return new Response(null,{status:404});const e=r.entry,d=e.data;const productHref=entryHref("products",e,locale);if(Astro.cache?.enabled){Astro.cache.set(r.cacheHint);}const seo=getSeoMeta(e,{ defaultTitle: d.title, defaultDescription: d.excerpt, siteUrl:seoOrigin(Astro.url),path:productHref,defaultOgImage:resolveMediaUrl(d.featured_image,Astro.url.origin)});
+---
+<Base title={seo.title} description={seo.description} image={seo.ogImage} canonical={new URL(productHref,seoOrigin(Astro.url)).href} robots={d.is_demo==="true"?"noindex,follow":seo.robots} content={{collection:"products",id:d.id,slug:e.id}}><ProductDetail data={d} homeHref={homeHref(locale)} indexHref={collectionIndexHref("products",locale)} types={toTermLinks("type",d.terms?.type??[],locale)} tags={toTermLinks("tag",d.terms?.tag??[],locale)}/></Base>

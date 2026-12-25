@@ -1,0 +1,365 @@
+---
+import { resolveMediaUrl } from "@components/media";
+import { pageView } from "@site/config/page-view";
+import { canonicalPublicPath } from "@site/config/url-policy";
+import { seoOrigin } from "@site/config/seo-origin";
+import {
+	getEmDashEntry,
+	getMenus,
+	getMenuWithCacheHint,
+	getTranslations,
+	getWidgetAreaWithCacheHint,
+} from "emdash";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import { createPublicPageContext } from "emdash/page";
+
+import type { NavigationItemData } from "@components/navigation";
+import { loadSiteIdentity } from "@queries/site-identity";
+import {
+	DEFAULT_SITE_LOCALE,
+	resolveSiteLocale,
+	SITE_LOCALES,
+} from "@site/config/locale";
+import {
+	contentTranslationLocaleLinks,
+	structuralLocaleLinks,
+} from "@site/config/locale-navigation";
+import { getSiteMessages } from "@site/config/messages";
+import {
+	homeHref,
+	liveSearchRouteMapFor,
+	localizePublicHref,
+} from "@site/config/url-policy";
+import IconLibrary from "@site/shell/IconLibrary.astro";
+import SiteHeader from "@site/shell/SiteHeader.astro";
+import type { LocalizedWidgetData } from "@site/shell/shell-contract";
+import SiteFooter from "@site/shell/SiteFooter.astro";
+import ChatWidget from "@site/shell/ChatWidget.astro";
+import FloatingContactActions from "@site/shell/FloatingContactActions.astro";
+import "../styles/tokens.css";
+import "../styles/theme.css";
+
+interface Props {
+	title: string;
+	pageTitle?: string | null;
+	description?: string | null;
+	image?: string | null;
+	canonical?: string | null;
+	robots?: string | null;
+	type?: "website" | "article";
+	publishedTime?: string | null;
+	modifiedTime?: string | null;
+	author?: string | null;
+	content?: { collection: string; id: string; slug?: string | null };
+}
+
+interface MenuItemLike {
+	label: string;
+	url: string;
+	target?: string | null;
+	children?: readonly MenuItemLike[] | null;
+}
+
+const {
+	title,
+	pageTitle,
+	description,
+	image,
+	canonical,
+	robots,
+	type = "website",
+	publishedTime,
+	modifiedTime,
+	author,
+	content,
+} = Astro.props;
+
+const locale = resolveSiteLocale(Astro.currentLocale);
+const messages = getSiteMessages(locale);
+
+// Optional enhancement: the brand page owns the partner list and destinations.
+const footerBrandsPromise = getEmDashEntry("pages", "hang-xe", { locale });
+const [footerBrandsResult, shellResults] = await Promise.all([footerBrandsPromise, Promise.all([
+  loadSiteIdentity(), getMenuWithCacheHint("primary", { locale }), getMenuWithCacheHint("footer", { locale }),
+  getWidgetAreaWithCacheHint("footer"), getMenus({ locale }), getMenuWithCacheHint("shell-contact", { locale }), getMenuWithCacheHint("shell-search", { locale }),
+] as const)]);
+if (footerBrandsResult.error) console.error("Optional footer brands unavailable", footerBrandsResult.error);
+if (Astro.cache?.enabled && footerBrandsResult.cacheHint) Astro.cache.set(footerBrandsResult.cacheHint);
+const footerBrandData = !footerBrandsResult.error && !footerBrandsResult.fallbackLocale
+  ? pageView(footerBrandsResult.entry?.data) : undefined;
+const footerPartners = (footerBrandData?.vehicle_brands ?? []).filter(x => x.name).map(x => ({
+  label: x.name!, url: x.url ? localizePublicHref(x.url, locale) : undefined,
+  order: typeof x.footer_order === "number" ? x.footer_order : Number.MAX_SAFE_INTEGER,
+})).sort((a,b)=>a.order-b.order);
+const footerBrandSprite = resolveMediaUrl(footerBrandData?.footer_brand_sprite);
+if (footerPartners.length && !footerBrandSprite) console.error("CMS INCOMPLETE: pages/hang-xe/footer_brand_sprite");
+
+const [
+	identityResult,
+	primaryMenuResult,
+	footerMenuResult,
+	footerWidgetAreaResult,
+	menuSummaries,
+  contactMenuResult, searchMenuResult,
+] = shellResults;
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(identityResult.cacheHint);
+	Astro.cache.set(primaryMenuResult.cacheHint);
+	Astro.cache.set(footerMenuResult.cacheHint);
+	Astro.cache.set(footerWidgetAreaResult.cacheHint);
+  Astro.cache.set(contactMenuResult.cacheHint); Astro.cache.set(searchMenuResult.cacheHint);
+}
+
+const identity = identityResult.identity;
+const { siteTitle } = identity;
+const fullTitle = title.trim() === siteTitle.trim() ? siteTitle : `${title} — ${siteTitle}`;
+
+const origin = seoOrigin(Astro.url);
+const canonicalUrl = new URL(canonical || canonicalPublicPath(Astro.url.pathname), origin).href;
+function absoluteImage(value?: string | null) {
+  if (!value?.trim()) return undefined;
+  try { const url = new URL(value, Astro.url.origin); return /^https?:$/.test(url.protocol) ? url.href : undefined; } catch { return undefined; }
+}
+const socialImage = absoluteImage(image) ?? absoluteImage(identity.defaultOgImage) ?? absoluteImage(identity.siteLogo?.url);
+const metaDescription = description?.trim() || `${pageTitle || title} – ${identity.siteTagline}`;
+const pageCtx = createPublicPageContext({
+	Astro,
+	kind: content ? "content" : "custom",
+	pageType: type,
+	title: fullTitle,
+	pageTitle: pageTitle ?? title,
+	description: metaDescription,
+	canonical: canonicalUrl,
+	image: socialImage,
+	content,
+	seo: { ogImage: socialImage, robots },
+	articleMeta: { publishedTime, modifiedTime, author },
+	siteName: siteTitle,
+	siteUrl: origin,
+});
+
+function hasExactMenu(name: string): boolean {
+	return menuSummaries.some(
+		(menu) => menu.name === name && menu.locale === locale,
+	);
+}
+
+function localizeMenuItems(
+	items: readonly MenuItemLike[] | null | undefined,
+): NavigationItemData[] {
+	return (items ?? []).map((item) => ({
+		label: item.label,
+		url: localizePublicHref(item.url, locale),
+		target: item.target,
+		children: item.children?.length
+			? localizeMenuItems(item.children)
+			: undefined,
+	}));
+}
+
+/**
+ * EmDash menu lookup intentionally supports locale fallback. Public IntelCloud
+ * shell navigation is stricter: a locale only renders its own menu row.
+ */
+const primaryMenu = hasExactMenu("primary")
+	? primaryMenuResult.data
+	: null;
+const footerMenu = hasExactMenu("footer")
+	? footerMenuResult.data
+	: null;
+
+const primaryItems = localizeMenuItems(primaryMenu?.items);
+const footerItems = localizeMenuItems(footerMenu?.items);
+const contactItems = hasExactMenu("shell-contact") ? localizeMenuItems(contactMenuResult.data?.items) : [];
+const searchItems = hasExactMenu("shell-search") ? localizeMenuItems(searchMenuResult.data?.items) : [];
+
+/**
+ * Widget areas themselves are site-wide rather than translation groups.
+ * - Content widgets therefore render only in the default locale.
+ * - Menu widgets render only when that menu has an exact-locale translation.
+ * - The direct `footer` menu widget is omitted because SiteFooter already owns
+ *   the footer navigation column.
+ * - Component widgets are not rendered in the strict footer surface until a
+ *   locale-aware Platform renderer exists for that component ID.
+ */
+const footerWidgets: LocalizedWidgetData[] = [];
+// Reuse menu results already loaded for this request; fetch each additional
+// exact-locale widget menu once, concurrently, without sharing across requests.
+const widgetMenus = new Map<string, typeof primaryMenuResult>([
+  ["primary", primaryMenuResult], ["footer", footerMenuResult],
+  ["shell-contact", contactMenuResult], ["shell-search", searchMenuResult],
+]);
+const extraWidgetMenuNames = [...new Set((footerWidgetAreaResult.data?.widgets ?? [])
+  .filter(widget => widget.type === "menu" && widget.menuName && widget.menuName !== "footer")
+  .map(widget => widget.menuName!))].filter(name => !widgetMenus.has(name) && hasExactMenu(name));
+await Promise.all(extraWidgetMenuNames.map(async name => {
+  widgetMenus.set(name, await getMenuWithCacheHint(name, { locale }));
+}));
+
+for (const widget of footerWidgetAreaResult.data?.widgets ?? []) {
+	if (
+		widget.type === "content" &&
+		locale === DEFAULT_SITE_LOCALE &&
+		widget.content
+	) {
+		footerWidgets.push({
+			id: widget.id,
+			type: "content",
+			title: widget.title ?? "",
+			content: widget.content,
+		});
+		continue;
+	}
+
+	if (
+		widget.type !== "menu" ||
+		!widget.menuName ||
+		widget.menuName === "footer"
+	) {
+		continue;
+	}
+
+	const widgetMenuResult = widgetMenus.get(widget.menuName);
+	if (!widgetMenuResult) continue;
+	if (Astro.cache?.enabled) Astro.cache.set(widgetMenuResult.cacheHint);
+
+	if (!widgetMenuResult.data || !hasExactMenu(widget.menuName)) {
+		continue;
+	}
+
+	footerWidgets.push({
+		id: widget.id,
+		type: "menu",
+		title:
+			(widget.menuName === "shell-contact" ? "Liên hệ và đặt lịch" : widgetMenuResult.data.label) ||
+			widget.title ||
+			widget.menuName,
+		items: localizeMenuItems(widgetMenuResult.data.items),
+	});
+}
+
+let localeLinks = structuralLocaleLinks(
+	Astro.url,
+	locale,
+	messages.shell.localeNames,
+);
+
+if (content && SITE_LOCALES.length > 1) {
+	const translationResult = await getTranslations(content.collection, content.id);
+
+	if (translationResult.error) {
+		console.error(
+			`[translations:${content.collection}:${content.id}] Failed to load translations:`,
+			translationResult.error,
+		);
+		localeLinks = [];
+	} else {
+		localeLinks = contentTranslationLocaleLinks(
+			content.collection,
+			translationResult.translations,
+			locale,
+			messages.shell.localeNames,
+		);
+	}
+}
+
+const isLoggedIn = !!Astro.locals.user;
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang={locale} class="public-site-root">
+	<head>
+		<meta name="vq-page-model" content="blocks-v1" />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+
+		<title>{fullTitle}</title>
+		<EmDashHead page={pageCtx} />
+	</head>
+	<body class:list={[Astro.url.pathname !== "/" && "inside-page"]}>
+    <IconLibrary />
+		<a class="skip-link" href="#main">{messages.shell.skip}</a>
+		<EmDashBodyStart page={pageCtx} />
+
+		<SiteHeader
+      {contactItems} {searchItems}
+			identity={identity}
+			items={primaryItems}
+			menuAvailable={primaryMenu !== null}
+			{currentPath}
+			{isLoggedIn}
+			homeHref={homeHref(locale)}
+			labels={{
+				home: messages.shell.home,
+				openMenu: messages.shell.openMenu,
+				primaryNavigation: messages.shell.primary,
+				searchPlaceholder: searchItems[0]?.label || messages.shell.searchPlaceholder,
+				languageNavigation: messages.shell.language,
+			}}
+			searchRouteMap={liveSearchRouteMapFor(locale)}
+			{localeLinks}
+		/>
+
+		<main id="main" tabindex="-1">
+			<slot />
+		</main>
+
+		<SiteFooter
+      partners={footerPartners}
+      brandSpriteUrl={footerBrandSprite}
+      {contactItems}
+			identity={identity}
+			items={footerItems}
+			widgets={footerWidgets}
+			menuAvailable={footerMenu !== null}
+			{currentPath}
+			homeHref={homeHref(locale)}
+			labels={{
+				home: messages.shell.home,
+				footerNavigation: messages.shell.footer,
+        company: {vi:"CÔNG TY VINH QUANG",en:"VINH QUANG COMPANY",zh:"VINH QUANG 公司"}[locale],
+        partners: {vi:"CÁC ĐỐI TÁC",en:"PARTNERS",zh:"合作伙伴"}[locale],
+				languageNavigation: messages.shell.language,
+			}}
+			{localeLinks}
+		/>
+
+		<FloatingContactActions items={contactItems}>
+          <ChatWidget contactUrl={localizePublicHref("/lien-he", locale)} bookingUrl={localizePublicHref("/dat-lich-bao-duong-sua-chua", locale)} />
+        </FloatingContactActions>
+
+		<EmDashBodyEnd page={pageCtx} />
+	</body>
+</html>
+
+<style is:global>
+	html.public-site-root *,
+	html.public-site-root *::before,
+	html.public-site-root *::after {
+		box-sizing: border-box;
+	}
+
+	.public-site-root {
+		background: var(--color-bg);
+		color: var(--color-text);
+		font-family: var(--font-body);
+		color-scheme: light;
+	}
+
+	html.public-site-root body {
+		min-height: 100vh;
+		margin: 0;
+		background: var(--color-bg);
+	}
+
+	html.public-site-root main {
+		min-height: 50vh;
+	}
+
+	html.public-site-root img {
+		max-width: 100%;
+	}
+</style>

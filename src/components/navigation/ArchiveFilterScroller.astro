@@ -1,0 +1,27 @@
+---
+import { Scroller } from "@structure";
+---
+<Scroller gap="none" class="archive-filter-scroller" tabindex="0"><slot /></Scroller>
+
+<script>
+  // Native focus scrolling can leave a partly visible link clipped. Only
+  // archive navigation needs the full link revealed; leave other scrollers alone.
+  document.addEventListener("focusin", (event) => {
+    if (!(event.target instanceof HTMLElement)) return;
+    const link = event.target.closest("a.archive-filter-link");
+    if (!(link instanceof HTMLElement)) return;
+    const scroller = link.closest(".archive-filter-scroller");
+    if (!(scroller instanceof HTMLElement)) return;
+    const reveal = () => {
+      if (document.activeElement !== link || !scroller.isConnected) return;
+      const item = link.getBoundingClientRect();
+      const bounds = scroller.getBoundingClientRect();
+      const left = bounds.left + scroller.clientLeft;
+      const right = left + scroller.clientWidth;
+      const delta = item.left < left ? item.left - left : item.right > right ? item.right - right : 0;
+      if (Math.abs(delta) > 0.5) scroller.scrollLeft += delta;
+    };
+    reveal();
+    requestAnimationFrame(reveal); // run again after browser's native focus scroll
+  });
+</script>

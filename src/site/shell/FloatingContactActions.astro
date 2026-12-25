@@ -1,0 +1,45 @@
+---
+import { env } from "cloudflare:workers";
+import RescueDialog from "./rescue/RescueDialog.astro";
+import type { NavigationItemData } from "@components/navigation";
+
+interface Props {
+	items?: NavigationItemData[];
+}
+
+const { items = [] } = Astro.props;
+const phone = items.find((item) => item.url.startsWith("tel:") && /tư vấn|tÆ° váº¥n/i.test(item.label));
+const rescue = items.find((item) => item.url.startsWith("tel:") && /cứu hộ|cá»©u há»™/i.test(item.label));
+const rescueEnabled = (env as unknown as { RESCUE_ENABLED?: string }).RESCUE_ENABLED === "true";
+const booking = items.find((item) => item.url.startsWith("/"));
+---
+
+{(phone || rescue || booking || Astro.slots.has("default")) && (
+	<div class="floating-contact-actions">
+        <slot />
+		{phone && (
+			<a class="floating-contact-action floating-contact-action--phone" href={phone.url} aria-label={phone.label} title={phone.label}>
+				<svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+			</a>
+		)}
+		{rescue && (
+			<a class:list={["floating-contact-action floating-contact-action--rescue", { "vq-rescue-trigger": rescueEnabled }]} data-vq-rescue-trigger={rescueEnabled ? "" : undefined} aria-haspopup={rescueEnabled ? "dialog" : undefined} aria-controls={rescueEnabled ? "vq-rescue-dialog" : undefined} aria-expanded={rescueEnabled ? "false" : undefined} href={rescue.url} aria-label={rescue.label} title={rescue.label}>
+				<svg class="icon" aria-hidden="true"><use href="#i-truck" /></svg>
+                {rescueEnabled && <span class="vq-rescue-label">Cứu hộ</span>}
+			</a>
+		)}
+		{booking && (
+			<a class="floating-contact-action floating-contact-action--booking" href={booking.url} aria-label={booking.label} title={booking.label}>
+				<svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg>
+			</a>
+		)}
+	</div>
+)}
+
+{rescue && rescueEnabled && <RescueDialog hotline={rescue.url} />}
+<style>
+ .floating-contact-action.vq-rescue-trigger{background:#bf2534;color:white;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;animation:vq-rescue-pulse 3s ease-in-out infinite;}
+ .vq-rescue-label{font:600 10px/1.2 system-ui,sans-serif;white-space:nowrap;}
+ @keyframes vq-rescue-pulse{0%,100%{box-shadow:0 0 0 0 #bf253400}50%{box-shadow:0 0 0 5px #bf253430}}
+ @media(prefers-reduced-motion:reduce){.vq-rescue-trigger{animation:none!important}}
+</style>

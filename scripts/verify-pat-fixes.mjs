@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {readPage,paginationHref,normalizedPagination} from "../src/components/navigation/pagination-policy.ts";
+const url = new URL("https://example.com/tag/toyota/?postPage=20&productPage=3&servicePage=2&utm_source=x");
+assert.equal(paginationHref(url,"postPage",4),"/tag/toyota/?postPage=4");
+assert.equal(paginationHref(url,"productPage",1),"/tag/toyota/");
+assert.equal(normalizedPagination(url,{postPage:30,productPage:4,servicePage:2}),undefined);
+assert.equal(normalizedPagination(url,{postPage:10,productPage:2,servicePage:1}),"/tag/toyota/?utm_source=x&postPage=10&productPage=2");
+assert.equal(paginationHref(new URL("https://example.com/san-pham/?type=phanh&page=2&cursor=abc"),"page",3),"/san-pham/?type=phanh&page=3");
+for(const raw of ["0","-1","NaN","Infinity","1.5","1e7","9007199254740993"])assert.equal(readPage(new URL("https://example.com/?page="+raw)),1);
+assert.equal(normalizedPagination(new URL("https://example.com/?page=1&page=2"),{page:10}),"/");
+console.log("PASS: independent tag pagination, filters, valid legacy state, invalid and out-of-range page normalization");

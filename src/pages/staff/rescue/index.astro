@@ -1,0 +1,7 @@
+---
+import RescueDocument from '@site/compositions/rescue/RescueDocument.astro';
+export const prerender=false;
+const requiresLogin=!Astro.locals.user;
+if(requiresLogin)Astro.response.status=401;
+---
+<RescueDocument requiresLogin={requiresLogin} title="Điều phối cứu hộ" mode="management"/>

@@ -1,0 +1,123 @@
+TAP version 13
+# Subtest: valid public request
+ok 1 - valid public request
+  ---
+  duration_ms: 0.850878
+  type: 'test'
+  ...
+# Subtest: reject invalid coordinates and phone
+ok 2 - reject invalid coordinates and phone
+  ---
+  duration_ms: 0.310589
+  type: 'test'
+  ...
+# Subtest: departure requires accepted current quote and assignment
+ok 3 - departure requires accepted current quote and assignment
+  ---
+  duration_ms: 0.186903
+  type: 'test'
+  ...
+# Subtest: customer cancellation not allowed after departure
+ok 4 - customer cancellation not allowed after departure
+  ---
+  duration_ms: 0.260704
+  type: 'test'
+  ...
+# Subtest: quote total integer VND
+ok 5 - quote total integer VND
+  ---
+  duration_ms: 0.21131
+  type: 'test'
+  ...
+# Subtest: distance known one degree latitude
+ok 6 - distance known one degree latitude
+  ---
+  duration_ms: 0.266464
+  type: 'test'
+  ...
+# (node:4184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full customer → quotation → assignment → GPS → payment → completion with persistent SQLite
+ok 7 - full customer → quotation → assignment → GPS → payment → completion with persistent SQLite
+  ---
+  duration_ms: 66.200059
+  type: 'test'
+  ...
+# Subtest: idempotency, authorization and secure duplicate lookup
+ok 8 - idempotency, authorization and secure duplicate lookup
+  ---
+  duration_ms: 17.18279
+  type: 'test'
+  ...
+# Subtest: one active assignment per team; location revision invalidates quote; reassignment revokes GPS
+ok 9 - one active assignment per team; location revision invalidates quote; reassignment revokes GPS
+  ---
+  duration_ms: 31.6693
+  type: 'test'
+  ...
+# Subtest: scheduled reminder deduplicates and terminal token is revoked after retention
+ok 10 - scheduled reminder deduplicates and terminal token is revoked after retention
+  ---
+  duration_ms: 14.558389
+  type: 'test'
+  ...
+# Subtest: CSV formula values are escaped; invalid JPEG rejected; push ciphertext includes RFC8188 header
+ok 11 - CSV formula values are escaped; invalid JPEG rejected; push ciphertext includes RFC8188 header
+  ---
+  duration_ms: 4.765821
+  type: 'test'
+  ...
+# Subtest: adaptive Turnstile permits low-risk requests and challenges repeated submissions without a provider call
+ok 12 - adaptive Turnstile permits low-risk requests and challenges repeated submissions without a provider call
+  ---
+  duration_ms: 11.86218
+  type: 'test'
+  ...
+# Subtest: location updates emit one correctly attributed audit event and notification
+ok 13 - location updates emit one correctly attributed audit event and notification
+  ---
+  duration_ms: 10.507249
+  type: 'test'
+  ...
+# Subtest: assignment audit identifies dispatcher and accepting staff, not previous customer actor
+ok 14 - assignment audit identifies dispatcher and accepting staff, not previous customer actor
+  ---
+  duration_ms: 17.911973
+  type: 'test'
+  ...
+# Subtest: management filters distinguish active, history and paginated totals
+ok 15 - management filters distinguish active, history and paginated totals
+  ---
+  duration_ms: 29.999082
+  type: 'test'
+  ...
+# Subtest: empty garage settings remain unconfigured rather than becoming coordinates 0,0
+ok 16 - empty garage settings remain unconfigured rather than becoming coordinates 0,0
+  ---
+  duration_ms: 8.423375
+  type: 'test'
+  ...
+# Subtest: revoking active staff releases team and blocks old GPS without resetting departure history
+ok 17 - revoking active staff releases team and blocks old GPS without resetting departure history
+  ---
+  duration_ms: 20.3423
+  type: 'test'
+  ...
+# Subtest: stale GPS reminder is deduplicated until a fresh location arrives
+ok 18 - stale GPS reminder is deduplicated until a fresh location arrives
+  ---
+  duration_ms: 17.0173
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 315.666233
+
+All rescue .mjs modules: node --check passed.
+Astro build/Playwright/provider integration: not run.

@@ -1,0 +1,105 @@
+---
+import { localizePublicHref } from "@site/config/url-policy";
+import { canonicalInternalHref } from "@site/config/url-policy";
+import type { Product } from "../../../emdash-env";
+import { CmsPhoto, Lightbox, resolveMediaUrl } from "@components/media";
+import { Prose } from "@components/content";
+import { getSiteMessages } from "@site/config/messages";
+import { resolveSiteLocale, getIntlLocale } from "@site/config/locale";
+interface Props {
+  data: Product; homeHref: string; indexHref: string;
+  types: { label: string; href: string }[]; tags: { label: string; href: string }[];
+}
+const { data: d, homeHref, indexHref, types, tags } = Astro.props;
+const locale = resolveSiteLocale(Astro.currentLocale);
+const messages = getSiteMessages(locale), m = messages.products, labels = m.detail;
+const src = resolveMediaUrl(d.featured_image);
+const gallery = (d.gallery_images ?? []).flatMap(({ image }) => {
+  const url = resolveMediaUrl(image);
+  return url && url !== src ? [{ image, url }] : [];
+});
+// Legacy compatibility lists repeat across many parts and are not validated.
+const vehicles = d.compatibility_verified === true ? d.compatible_vehicles?.split(/\s*[·;\n]\s*/).filter(Boolean) ?? [] : [];
+const description = (d.description ?? []).filter(block => {
+ const text = "children" in block && Array.isArray(block.children) ? block.children.map(child => "text" in child ? child.text : "").join("").trim() : "";
+ return text.toLocaleLowerCase("vi") !== d.title.trim().toLocaleLowerCase("vi") && !(/^các dòng xe\s*:/i.test(text) && !d.compatibility_verified);
+});
+const facts = [[labels.manufacturer, d.manufacturer], [labels.origin, d.origin], [labels.sku, d.sku], [labels.availability, d.availability]].filter(([, value]) => value);
+const price = d.price_on_request ? d.price_label || labels.quote : d.price != null ? new Intl.NumberFormat(getIntlLocale(locale), { style: "currency", currency: "VND" }).format(d.price) : null;
+---
+<article class="vq-part-detail">
+  <div class="container vq-part-container">
+    <nav class="vq-part-breadcrumbs" aria-label={m.breadcrumbs}>
+      <a href={homeHref}>{messages.shell.home}</a><span aria-hidden="true">/</span>
+      <a href={indexHref}>{labels.parts}</a><span aria-hidden="true">/</span><span aria-current="page">{d.title}</span>
+    </nav>
+    <div class="vq-part-overview">
+      <div class="vq-part-media">
+        <Lightbox ariaLabel={d.title} closeLabel={m.lightboxClose} previousLabel={m.lightboxPrevious} nextLabel={m.lightboxNext}>
+          <div class="vq-part-photo">
+            {src ? <a href={src} data-lightbox-item data-lightbox-caption={d.title} aria-label={m.openLargeImage(d.title)}><CmsPhoto image={d.featured_image} loading="eager" /></a> : d.featured_image ? <CmsPhoto image={d.featured_image} loading="eager" /> : <p>{labels.noImage}</p>}
+          </div>
+          {!!gallery.length && <div class="vq-part-gallery">{gallery.map(({ image, url }) => <a href={url} data-lightbox-item data-lightbox-caption={d.title} aria-label={m.openLargeImage(image.alt || d.title)}><CmsPhoto image={image} /></a>)}</div>}
+        </Lightbox>
+        {d.image_note && <p class="vq-part-caption">{d.image_note}</p>}
+      </div>
+      <div class="vq-part-summary">
+        <h1>{d.title}</h1>
+        {!d.description?.length && d.excerpt && <p class="vq-part-intro">{d.excerpt}</p>}
+        {!!facts.length && <dl class="vq-part-facts">{facts.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {!d.compatibility_verified && <p class="vq-part-intro">Vui lòng cung cấp số VIN, dòng xe và đời xe để xác nhận phụ tùng phù hợp trước khi đặt hàng.</p>}
+        {!!vehicles.length && <div class="vq-part-fit"><h2>{labels.vehicles}</h2><ul>{vehicles.map(vehicle => <li>{vehicle}</li>)}</ul></div>}
+        <div class="vq-part-enquiry">
+          {price && <p class="vq-part-price">{price}</p>}
+          {d.cta_description && d.cta_description.trim()!==price?.trim() && <p>{d.cta_description}</p>}
+          <a class="button button-primary" href={d.cta_url || localizePublicHref("/lien-he",locale)}>{d.cta_label || labels.consult}</a>
+        </div>
+        <a class="vq-part-back" href={indexHref}><svg aria-hidden="true" focusable="false" class="vq-direction-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg> {labels.back}</a>
+      </div>
+    </div>
+    {(!!description.length || !!d.specifications?.length) && <section class="vq-part-information" aria-labelledby="part-information">
+      <h2 id="part-information">{labels.information}</h2>
+      <div class="vq-part-reading">
+        {!!description.length && <Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={description} class="content-body" />}
+        {!!d.specifications?.length && <div class="vq-part-table" tabindex="0" role="region" aria-label={labels.specifications}><table><caption>{labels.specifications}</caption><thead><tr><th scope="col">{labels.specifications}</th><th scope="col">{labels.value}</th></tr></thead><tbody>{d.specifications.map(x => <tr><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table></div>}
+      </div>
+    </section>}
+    {(!!types.length || !!tags.length) && <div class="vq-part-terms">{[{ label: m.type, items: types }, { label: m.tags, items: tags }].map(group => !!group.items.length && <div><span>{group.label}</span><ul>{group.items.map(term => <li><a href={term.href}>{term.label}</a></li>)}</ul></div>)}</div>}
+  </div>
+</article>
+
+<script>
+  // Match the main photo frame to the complete summary (title through back link).
+  // Gallery thumbnails and captions remain below the main photo. Width is set
+  // by CSS, so resizing the photo cannot feed back into the summary height.
+  function fitProductMedia() {
+    document.querySelectorAll<HTMLElement>(".vq-part-overview").forEach(overview => {
+      if (overview.dataset.mediaFitReady) return;
+      const media = overview.querySelector<HTMLElement>(".vq-part-media");
+      const summary = overview.querySelector<HTMLElement>(".vq-part-summary");
+      if (!media || !summary) return;
+      overview.dataset.mediaFitReady = "true";
+      const desktop = window.matchMedia("(min-width: 961px)");
+      const update = () => {
+        if (!desktop.matches) { media.style.removeProperty("--vq-part-photo-height"); return; }
+        const height = summary.getBoundingClientRect().height;
+        if (height <= 0) return;
+        const value = `${height}px`;
+        if (media.style.getPropertyValue("--vq-part-photo-height") !== value) media.style.setProperty("--vq-part-photo-height", value);
+      };
+      const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : undefined;
+      observer?.observe(summary);
+      desktop.addEventListener("change", update);
+      window.addEventListener("resize", update);
+      document.addEventListener("astro:before-swap", () => {
+        observer?.disconnect();
+        desktop.removeEventListener("change", update);
+        window.removeEventListener("resize", update);
+        delete overview.dataset.mediaFitReady;
+      }, { once: true });
+      update();
+    });
+  }
+  fitProductMedia();
+  document.addEventListener("astro:page-load", fitProductMedia);
+</script>

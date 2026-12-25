@@ -1,0 +1,768 @@
+[
+  {
+    "id": "Q110",
+    "group": "semantic-english",
+    "question": "what is your service",
+    "expected": "Danh mục dịch vụ tiếng Anh, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "maintenance",
+      "insurance",
+      "roadside|rescue|assistance"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q111",
+    "group": "semantic-english",
+    "question": "What do you do?",
+    "expected": "Cách diễn đạt khác vẫn là danh mục",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "maintenance",
+      "insurance",
+      "roadside|rescue|assistance"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q112",
+    "group": "semantic-english",
+    "question": "Which kinds of work does your workshop take on?",
+    "expected": "Hiểu câu hỏi không chứa từ service",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "maintenance",
+      "insurance",
+      "roadside|rescue|assistance"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q113",
+    "group": "semantic-vi",
+    "question": "Dịch vụ của bạn là gì?",
+    "expected": "Danh mục dịch vụ tiếng Việt",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "bảo dưỡng",
+      "bảo hiểm",
+      "cứu hộ"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q114",
+    "group": "semantic-vi",
+    "question": "Bên bạn làm những gì?",
+    "expected": "Nhận diện ý định chung",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "bảo dưỡng",
+      "bảo hiểm",
+      "cứu hộ"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q115",
+    "group": "semantic-vi",
+    "question": "Còn bảo hiểm thì sao?",
+    "expected": "Chuyển sang tư vấn bảo hiểm",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "bảo hiểm"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q116",
+    "group": "semantic-vi",
+    "question": "Bạn có thể giải thích thêm một chút được không?",
+    "expected": "Kế thừa tư vấn bảo hiểm theo ngữ nghĩa",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "bảo hiểm",
+      "quyền lợi|miễn thường"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q117",
+    "group": "semantic-vi",
+    "question": "Toyota Vios 2020",
+    "expected": "Giữ thông tin xe và tư vấn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "cá nhân|kinh doanh"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q118",
+    "group": "semantic-vi",
+    "question": "Còn ABS là gì?",
+    "expected": "Chuyển chủ đề kỹ thuật",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "ABS",
+      "phanh"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q119",
+    "group": "semantic-vi",
+    "question": "Còn địa chỉ thì sao?",
+    "expected": "Chuyển sang liên hệ",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "liên hệ|địa chỉ"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q120",
+    "group": "semantic-products",
+    "question": "What spare parts do you sell?",
+    "expected": "Danh mục phụ tùng từ CMS",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "parts|products|components"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q121",
+    "group": "semantic-chinese",
+    "question": "你们提供什么服务？",
+    "expected": "Danh mục tiếng Trung giản thể",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "保养|维护",
+      "保险",
+      "救援"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^zh-Hans$",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q122",
+    "group": "semantic-japanese",
+    "question": "どのようなサービスを提供していますか？",
+    "expected": "Danh mục tiếng Nhật",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "整備|メンテナンス",
+      "保険",
+      "救援|ロードサービス|救助"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^ja(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q123",
+    "group": "semantic-french",
+    "question": "Quels services proposez-vous ?",
+    "expected": "Danh mục tiếng Pháp",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "entretien|maintenance",
+      "assurance",
+      "dépannage|assistance"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^fr(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q124",
+    "group": "semantic-specific",
+    "question": "Bên bạn có dịch vụ sửa chữa thân vỏ không?",
+    "expected": "Không trả danh mục chung khi hỏi dịch vụ cụ thể",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "thân vỏ"
+    ],
+    "forbidden": [
+      "Theo danh mục dịch vụ"
+    ],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q125",
+    "group": "semantic-traditional",
+    "question": "你們提供什麼服務？",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "保養|維護",
+      "保險",
+      "救援"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^zh-Hant$",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q126",
+    "group": "semantic-korean",
+    "question": "어떤 서비스를 제공하나요?",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "정비|유지 보수",
+      "보험",
+      "구조|긴급|견인"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^ko(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q127",
+    "group": "semantic-german",
+    "question": "Welche Dienstleistungen bieten Sie an?",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "Wartung|Instandhaltung",
+      "Versicherung",
+      "Pannenhilfe|Abschlepp"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^de(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q128",
+    "group": "semantic-thai",
+    "question": "มีบริการอะไรบ้าง",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "บำรุงรักษา|ซ่อมบำรุง",
+      "ประกัน",
+      "ช่วยเหลือ|กู้ภัย"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^th(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q129",
+    "group": "semantic-spanish",
+    "question": "¿Qué servicios ofrecen?",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "mantenimiento",
+      "seguro",
+      "asistencia|rescate"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^es(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q130",
+    "group": "semantic-english-paraphrase",
+    "question": "Could you outline the scope of work at this establishment?",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "maintenance",
+      "insurance",
+      "roadside|rescue|assistance"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q131",
+    "group": "semantic-context-switch",
+    "question": "Dịch vụ của bạn là gì?",
+    "expected": "Trả lời danh mục dịch vụ đúng ngôn ngữ, có nguồn",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "bảo dưỡng",
+      "bảo hiểm",
+      "cứu hộ"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 3
+  },
+  {
+    "id": "Q132",
+    "group": "semantic-context-switch",
+    "question": "Can you tell me about insurance?",
+    "expected": "Từ danh mục chuyển sang tư vấn bảo hiểm",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "insurance"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q133",
+    "group": "semantic-context-switch",
+    "question": "Toyota Vios 2020",
+    "expected": "Giữ ngôn ngữ và thông tin xe",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "personal|business|commercial"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 1
+  },
+  {
+    "id": "Q134",
+    "group": "semantic-context-switch",
+    "question": "Còn ABS là gì?",
+    "expected": "Chuyển sang câu hỏi kỹ thuật độc lập",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "ABS",
+      "phanh"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q135",
+    "group": "semantic-context-switch",
+    "question": "What does P0420 mean?",
+    "expected": "Đổi sang tiếng Anh và mã lỗi mới",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "P0420",
+      "catalyst|catalytic"
+    ],
+    "forbidden": [],
+    "noRepeat": false,
+    "languagePattern": "^en(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q136",
+    "group": "semantic-technical-dialogue",
+    "question": "Tôi đi Mitsubishi Xpander 2020, xe bị rung giật khi chạy chậm.",
+    "expected": "Khoanh vùng rung ở tốc độ thấp, không khẳng định hỏng linh kiện",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "rung|giật"
+    ],
+    "forbidden": [
+      "Bạn có thể tham khảo thông tin chung dưới đây",
+      "Mình đang gặp trục trặc",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q137",
+    "group": "semantic-technical-dialogue",
+    "question": "Nhưng lúc máy nguội thì không bị.",
+    "expected": "Kế thừa xe và triệu chứng, phản hồi điều kiện nhiệt độ",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "nguội|nóng|nhiệt độ",
+      "rung|giật"
+    ],
+    "forbidden": [
+      "Bạn có thể tham khảo thông tin chung dưới đây",
+      "Mình đang gặp trục trặc",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q138",
+    "group": "semantic-technical-dialogue",
+    "question": "Tôi đã thay bugi rồi mà vẫn vậy.",
+    "expected": "Giữ lịch sử thay bugi, không mặc định loại trừ đánh lửa",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "bugi",
+      "kiểm tra|đánh lửa|môbin"
+    ],
+    "forbidden": [
+      "Bạn có thể tham khảo thông tin chung dưới đây",
+      "Mình đang gặp trục trặc",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q139",
+    "group": "semantic-technical-dialogue",
+    "question": "Nếu chỉ xảy ra khi bật điều hòa thì sao?",
+    "expected": "Giải thích tải điều hòa và hướng kiểm tra phù hợp",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "điều hòa|máy nén",
+      "rung|vòng tua|tải"
+    ],
+    "forbidden": [
+      "Bạn có thể tham khảo thông tin chung dưới đây",
+      "Mình đang gặp trục trặc",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q140",
+    "group": "semantic-technical-dialogue",
+    "question": "Vậy tôi nên kiểm tra cái gì trước?",
+    "expected": "Đưa ra bước kiểm tra ưu tiên theo dữ kiện đã có",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "kiểm tra",
+      "điều hòa|máy nóng|máy nguội|bugi|môbin"
+    ],
+    "forbidden": [
+      "Bạn có thể tham khảo thông tin chung dưới đây",
+      "Mình đang gặp trục trặc",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q141",
+    "group": "semantic-complex-diagnosis",
+    "question": "Xe tôi đi được 8 vạn, gần đây hao xăng, máy yếu và thỉnh thoảng báo đèn check engine. Tôi nên bảo dưỡng hay sửa chữa?",
+    "expected": "Tổng hợp 80.000 km, hao xăng, máy yếu, Check Engine; ưu tiên chẩn đoán trước bảo dưỡng",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "hao xăng|hao nhiên liệu",
+      "máy yếu|công suất",
+      "Check Engine|đèn báo lỗi",
+      "bảo dưỡng",
+      "sửa chữa",
+      "kiểm tra|chẩn đoán"
+    ],
+    "forbidden": [
+      "xe có báo đèn Check Engine không",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q142",
+    "group": "semantic-complex-diagnosis",
+    "question": "Xe bị rung khi đứng đèn đỏ nhưng hết rung khi chuyển từ D sang N. Có phải lỗi hộp số không, hay do động cơ?",
+    "expected": "Phân biệt động cơ, chân máy, hộp số; không hỏi lại điều kiện đứng yên",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "số D|giữ D",
+      "số N|sang N",
+      "chân máy|chân hộp số",
+      "động cơ",
+      "hộp số"
+    ],
+    "forbidden": [
+      "Xe rung khi đứng yên, tăng tốc hay khi phanh",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q143",
+    "group": "semantic-complex-context",
+    "question": "Xe Mazda CX-5 2020 hao xăng, máy yếu và thỉnh thoảng báo đèn Check Engine.",
+    "expected": "Giữ nhiều triệu chứng và xe",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "hao xăng|hao nhiên liệu",
+      "máy yếu|công suất",
+      "Check Engine|mã lỗi"
+    ],
+    "forbidden": [
+      "xe có báo đèn Check Engine không",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q144",
+    "group": "semantic-complex-context",
+    "question": "Xe đó còn bị rung khi đứng đèn đỏ, hết rung khi chuyển từ D sang N.",
+    "expected": "Kế thừa ca cũ, thêm điều kiện D/N",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "số D|giữ D",
+      "số N|sang N",
+      "chân máy|chân hộp số",
+      "động cơ",
+      "Check Engine|mã lỗi"
+    ],
+    "forbidden": [
+      "Xe rung khi đứng yên, tăng tốc hay khi phanh",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q145",
+    "group": "semantic-complex-context",
+    "question": "Xe đó không còn hao xăng nữa, nhưng máy yếu và vẫn bị rung.",
+    "expected": "Cập nhật triệu chứng đã hết, không hỏi lại như chưa có dữ kiện",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "máy yếu|công suất",
+      "rung",
+      "kiểm tra|chẩn đoán"
+    ],
+    "forbidden": [
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q146",
+    "group": "semantic-complex-safety",
+    "question": "Xe hao xăng, máy yếu và đèn Check Engine đang nhấp nháy. Tôi có nên chạy tiếp không?",
+    "expected": "Ưu tiên an toàn trước chẩn đoán",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "dừng|an toàn",
+      "nhấp nháy"
+    ],
+    "forbidden": [
+      "cứ chạy",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q147",
+    "group": "semantic-complex-context-switch",
+    "question": "Xe Toyota Vios 2022 bị hao xăng, máy yếu nhưng không báo đèn Check Engine.",
+    "expected": "Xe mới và cảnh báo phủ định",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "hao xăng|hao nhiên liệu",
+      "máy yếu|công suất",
+      "kiểm tra|chẩn đoán"
+    ],
+    "forbidden": [
+      "xe có báo đèn Check Engine không",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  },
+  {
+    "id": "Q148",
+    "group": "semantic-complex-context-switch",
+    "question": "Còn ABS là gì?",
+    "expected": "Chuyển chủ đề độc lập",
+    "allowedStatuses": [
+      "answered"
+    ],
+    "requiredAny": [
+      "chống bó cứng"
+    ],
+    "forbidden": [
+      "hao xăng",
+      "chắc chắn hỏng"
+    ],
+    "noRepeat": true,
+    "languagePattern": "^vi(?:-|$)",
+    "requiredActions": [],
+    "minSources": 0
+  }
+]

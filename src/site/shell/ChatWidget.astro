@@ -1,0 +1,58 @@
+---
+interface Props { contactUrl: string; bookingUrl: string; }
+const {contactUrl,bookingUrl}=Astro.props;
+const quick=[['Dịch vụ','Vinh Quang có những dịch vụ gì?'],['Bảo dưỡng','Xe cần bảo dưỡng những gì?'],['Mã lỗi','Mã lỗi P0301 có nghĩa là gì?'],['Phụ tùng','Tôi muốn tra cứu phụ tùng'],['Đặt lịch','Tôi muốn đặt lịch bảo dưỡng'],['Cứu hộ','Tôi cần cứu hộ']];
+---
+<div id="vq-chat" data-contact={contactUrl} data-booking={bookingUrl}>
+ <button class="vq-chat-launch" aria-controls="vq-chat-panel" aria-expanded="false" aria-label="Mở tư vấn AI Vinh Quang">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l1.8-4A8 8 0 1 1 20 11.5Z"/><path d="M8.5 11h7M8.5 14h4" stroke-linecap="round"/></svg><span>Tư vấn AI</span>
+ </button>
+ <section id="vq-chat-panel" role="dialog" aria-label="Trợ lý Vinh Quang Motors" hidden>
+  <header><div class="vq-chat-brand"><span class="vq-chat-mark" aria-hidden="true">VQ</span><div><strong>Vinh Quang Auto</strong><small>Tư vấn kỹ thuật và dịch vụ ô tô</small></div></div><div class="vq-chat-header-actions"><button type="button" data-expand aria-label="Mở rộng cửa sổ chat" title="Mở rộng" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m11-5v5h-5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-close aria-label="Đóng cửa sổ chat" title="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg></button></div></header>
+  <nav aria-label="Quản lý hội thoại"><button type="button" data-new><span aria-hidden="true">+</span> Hội thoại mới</button><button type="button" data-delete>Xóa lịch sử</button></nav>
+  <div class="vq-chat-messages" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+  <div class="vq-chat-compose"><div class="vq-chat-quick" aria-label="Câu hỏi gợi ý">{quick.map(([label,q])=><button type="button" data-question={q}>{label}</button>)}</div>
+  <p class="vq-chat-status" role="status" aria-live="polite"></p>
+  <form><label class="vq-chat-sr" for="vq-chat-input">Câu hỏi của bạn</label><textarea id="vq-chat-input" rows="2" maxlength="1500" placeholder="Mô tả vấn đề xe của bạn…" required></textarea><button type="submit" aria-label="Gửi câu hỏi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-8-8 0Zm8 0 8-8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Gửi</span></button></form>
+  <footer>AI tư vấn tham khảo, không thay thế chẩn đoán trực tiếp. Lịch sử lưu tối đa 90 ngày, có thể xóa. Không gửi VIN, biển số hoặc thông tin nhạy cảm. <a href={contactUrl}>Liên hệ nhân viên</a></footer></div>
+ </section>
+</div>
+<script>
+ import './chat-client';
+</script>
+<style>
+ /* Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 — adapted to Vinh Quang. */
+ #vq-chat{font:15px/1.55 system-ui,sans-serif;--chat-red:#a6192e;--ink:#17232c;--muted:#53616c;--line:#dce2e7;color:var(--ink);position:relative;flex:none;z-index:2}
+ #vq-chat button{cursor:pointer;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:white;color:inherit;transition:background 150ms ease,color 150ms ease}
+ #vq-chat button:disabled{opacity:.55;cursor:wait}
+ #vq-chat button:focus-visible,#vq-chat textarea:focus-visible,#vq-chat a:focus-visible,.vq-chat-messages:focus-visible{outline:2px solid #a6192e;outline-offset:3px}
+ #vq-chat button svg{width:20px;height:20px;flex:none}
+ #vq-chat .vq-chat-launch{width:68px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--chat-red);color:white;border:0;border-radius:50%;padding:4px;font-size:11px;font-weight:600;box-shadow:0 4px 16px #17232c26}
+ #vq-chat .vq-chat-launch svg{width:24px;height:24px}
+ #vq-chat-panel{position:fixed;bottom:24px;right:112px;width:min(600px,calc(100vw - 144px));height:min(780px,calc(100dvh - 48px));background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 40px #17232c26;overflow:hidden;display:flex;flex-direction:column;z-index:3;isolation:isolate}
+ #vq-chat-panel[data-expanded="true"]{width:min(920px,calc(100vw - 144px));height:calc(100dvh - 48px)}
+ #vq-chat-panel[hidden]{display:none}
+ #vq-chat header{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;background:white;border-bottom:1px solid var(--line)}
+ .vq-chat-brand{display:flex;align-items:center;gap:12px;min-width:0}.vq-chat-mark{display:grid;place-items:center;background:var(--chat-red);color:#fff;width:40px;height:40px;flex:none;border-radius:8px;font-size:16px;font-weight:600;letter-spacing:-.03em}
+ #vq-chat header strong{display:block;font-size:17px;line-height:1.3;font-weight:600}#vq-chat header small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:4px}
+ .vq-chat-header-actions{display:flex;gap:4px;flex:none}#vq-chat .vq-chat-header-actions button{width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;color:var(--muted);background:#fff}#vq-chat .vq-chat-header-actions button:hover{background:#f0f2f4}
+ #vq-chat nav{display:flex;justify-content:space-between;align-items:center;flex:none;padding:4px 16px;border-bottom:1px solid var(--line)}#vq-chat nav button{font-size:13px;min-height:40px;border:0;padding:4px 8px;color:var(--muted)}#vq-chat nav button:hover{background:#f0f2f4}
+ .vq-chat-messages{overflow-y:auto;flex:1;min-height:0;padding:20px;overscroll-behavior:contain;scrollbar-width:thin;background:#f6f7f8}
+ .vq-chat-messages :global(.message){max-width:92%;padding:12px 16px;margin:0 0 16px;border:1px solid #e2e6e9;border-radius:12px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+ .vq-chat-messages :global(.message.user){background:#f8e9ec;border-color:#f2d7dd;margin-left:auto;max-width:85%}
+ .vq-chat-messages :global(.chat-author){display:block;color:#52616d;font-size:12px;font-weight:600;margin:0 0 8px;white-space:normal}
+ .vq-chat-messages :global(.chat-answer-text){white-space:pre-wrap;font-size:15px;line-height:1.65}
+ .vq-chat-messages :global(.chat-source-list){border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-size:13px;color:var(--muted);white-space:normal}
+ .vq-chat-messages :global(.chat-source-list summary){cursor:pointer;font-weight:500;min-height:24px}
+ #vq-chat .vq-chat-messages :global(a){display:block;margin-top:8px;color:#8e1930;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+ .vq-chat-messages :global(.chat-action-list){margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+ .vq-chat-messages :global(.chat-action-list a){border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0;text-decoration:none}
+ .vq-chat-compose{flex:none;background:#fff;border-top:1px solid var(--line);padding:12px 16px 16px;}
+ .vq-chat-quick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:0 0 8px;white-space:nowrap}#vq-chat .vq-chat-quick button{font-size:12px;padding:8px 12px;min-height:40px;flex:none}#vq-chat .vq-chat-quick button:hover{background:#f0f2f4}
+ .vq-chat-status{margin:0;font-size:13px;color:var(--muted)}.vq-chat-status:not(:empty){padding:4px 0 8px}
+ #vq-chat form{display:flex;padding:0;gap:8px;align-items:center}#vq-chat textarea{font:inherit;line-height:1.5;resize:none;flex:1;min-width:0;border:1px solid #bdc6ce;border-radius:8px;padding:12px;background:white;color:var(--ink);min-height:64px}#vq-chat form button{background:var(--chat-red);color:white;border:0;display:flex;align-items:center;gap:6px;justify-content:center;min-width:76px;height:44px;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:500}#vq-chat form button:hover{background:#861326}
+ #vq-chat footer{font-size:11px;line-height:1.5;color:var(--muted);padding:8px 0 0}#vq-chat footer a{color:inherit;text-decoration:underline}.vq-chat-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ @media(max-width:700px){#vq-chat .vq-chat-launch{width:60px;height:60px}#vq-chat-panel,#vq-chat-panel[data-expanded="true"]{inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}#vq-chat .vq-chat-header-actions [data-expand]{display:none}#vq-chat header{padding:12px 16px}.vq-chat-messages{padding:12px}.vq-chat-messages :global(.message){max-width:100%;padding:12px}.vq-chat-compose{padding:8px 12px 12px}#vq-chat form button{min-width:44px;width:44px;padding:0}#vq-chat form button span{display:none}#vq-chat textarea{font-size:16px}#vq-chat footer{font-size:11px}}
+ @media(max-height:480px){#vq-chat footer{max-height:32px;overflow:auto}#vq-chat header{padding:8px 12px}.vq-chat-compose{padding:8px}.vq-chat-quick{padding-bottom:4px}}
+ @media(prefers-reduced-motion:reduce){#vq-chat button{transition:none}}
+</style>

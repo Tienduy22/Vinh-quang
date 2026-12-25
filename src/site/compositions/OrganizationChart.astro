@@ -1,0 +1,81 @@
+---
+import { canonicalInternalHref } from "@site/config/url-policy";
+import type {PortableTextBlock} from "emdash";
+import {Prose} from "@components/content";
+interface Props {content:PortableTextBlock[];label:string;}
+const {content,label}=Astro.props;
+// Restore the original six-column organization table by stable CMS block keys.
+// Labels remain editable CMS content; keys encode only the verified relationships.
+const key=(index:number)=>`k${((index+1)*2).toString(16).padStart(6,"0")}`;
+const blocks=new Map(content.map(block=>[block._key,block]));
+const at=(index:number)=>{const block=blocks.get(key(index));return block?[block]:[];};
+const departments=[
+ {index:2,teams:[{index:5,staff:[11,17,23,28,33,38]}]},
+ {index:3,teams:[{index:6,staff:[12,18,24,29,34,39]},{index:7,staff:[13,19,25,30,35,40]},{index:8,staff:[14,20,26,31,36,41]},{index:9,staff:[15,21,27,32,37,42]}]},
+ {index:4,teams:[{index:10,staff:[16,22]}]},
+];
+const mappedKeys=new Set(Array.from({length:43},(_,i)=>key(i)));
+const remaining=content.filter(block=>!mappedKeys.has(block._key));
+---
+<div class="vq-org-chart" role="group" aria-label={label}>
+ <ul class="org-root"><li>
+  <div class="org-node org-director"><Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={at(0)}/></div>
+  <ul class="org-deputy"><li>
+   <div class="org-node org-deputy-node"><Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={at(1)}/></div>
+   <ul class="org-departments">{departments.map(department=><li class:list={["org-department",department.teams.length>1&&"org-workshop"]}>
+    <div class="org-node org-department-node"><Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={at(department.index)}/></div>
+    <ul class="org-teams">{department.teams.map(team=><li class="org-team">
+     <div class="org-node org-team-node"><Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={at(team.index)}/></div>
+     <ul class="org-staff">{team.staff.filter(i=>at(i).length).map(i=><li><div class="org-node org-person"><Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={at(i)}/></div></li>)}</ul>
+    </li>)}</ul>
+   </li>)}</ul>
+  </li></ul>
+ </li></ul>
+</div>
+{remaining.length>0&&<Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={remaining}/>}
+<style>
+.vq-org-chart{--org-line:#a9bac4;margin-top:36px;padding:32px 20px;background:var(--off-white,#f6f8f9);border:1px solid var(--border,#dce5e9);border-radius:12px}
+.vq-org-chart ul{list-style:none;padding:0;margin:0}
+.vq-org-chart li{position:relative;min-width:0}
+.org-node{position:relative;padding:14px 10px;border:1px solid var(--org-line);border-radius:7px;background:white;text-align:center;min-height:58px;display:flex;align-items:center;justify-content:center;z-index:1}
+.org-node :global(.prose){font-size:14px;line-height:1.5;color:inherit}
+.org-node :global(p){margin:0!important;overflow-wrap:anywhere}
+.org-director,.org-deputy-node{width:min(280px,100%);margin-inline:auto;font-weight:700}
+.org-director{background:var(--red,#ed1c24);border-color:var(--red,#ed1c24);color:white}
+.org-deputy{padding-top:28px!important;position:relative}
+.org-deputy::before{content:"";position:absolute;top:0;left:50%;height:28px;border-left:2px solid var(--org-line)}
+.org-deputy-node{background:var(--navy,#153747);border-color:var(--navy,#153747);color:white}
+.org-departments{display:grid;grid-template-columns:1fr 4fr 1fr;padding-top:48px!important;position:relative}
+.org-departments::before{content:"";position:absolute;top:0;left:50%;height:24px;border-left:2px solid var(--org-line)}
+.org-department{padding:0 6px}
+.org-department::before{content:"";position:absolute;top:-24px;left:0;right:0;border-top:2px solid var(--org-line)}
+.org-department:first-child::before{left:50%}.org-department:last-child::before{right:50%}
+.org-department::after{content:"";position:absolute;top:-24px;left:50%;height:24px;border-left:2px solid var(--org-line)}
+.org-department-node{background:#e8eff3;color:var(--navy,#153747);font-weight:700;min-height:72px}
+.org-teams{display:flex;padding-top:40px!important;position:relative}
+.org-teams::before{content:"";position:absolute;left:50%;top:0;height:20px;border-left:2px solid var(--org-line)}
+.org-team{flex:1;padding:0 5px}
+.org-team::before{content:"";position:absolute;top:-20px;left:0;right:0;border-top:2px solid var(--org-line)}
+.org-team:first-child::before{left:50%}.org-team:last-child::before{right:50%}
+.org-team::after{content:"";position:absolute;top:-20px;left:50%;height:20px;border-left:2px solid var(--org-line)}
+.org-team-node{border-top:3px solid var(--red,#ed1c24);min-height:76px;font-weight:700}
+.org-staff{position:relative;margin:16px 0 0 8px!important;border-left:2px solid var(--org-line);padding-left:10px!important}
+.org-staff::before{content:"";position:absolute;top:-16px;left:-2px;width:calc(50% - 4px);height:16px;border-bottom:2px solid var(--org-line);border-right:2px solid var(--org-line)}
+.org-staff li{padding-bottom:10px}.org-staff li:last-child{padding-bottom:0}
+.org-staff li::before{content:"";position:absolute;left:-10px;top:24px;width:10px;border-top:2px solid var(--org-line)}
+.org-person{min-height:48px;padding:10px 6px;border-color:#dce5e9}
+.org-person :global(.prose){font-size:14px;overflow-wrap:anywhere}
+@media(max-width:1100px){
+ .vq-org-chart{padding:24px 16px}.org-departments{display:block;margin-left:12px!important;padding:28px 0 0 22px!important;border-left:2px solid var(--org-line)}
+ .org-departments{margin-top:16px!important}.org-departments::before{display:block;top:-16px;left:-2px;width:calc(50% - 5px);height:16px;border-left:0;border-bottom:2px solid var(--org-line);border-right:2px solid var(--org-line)}.org-department{padding:0 0 32px}.org-department:last-child{padding-bottom:0}
+ .org-department::before,.org-department:first-child::before,.org-department:last-child::before{left:-22px;right:auto;top:35px;width:22px}
+ .org-department::after{display:none}.org-department-node{min-height:64px}.org-teams{gap:8px}.org-team{padding:0}.org-team-node{min-height:64px}
+ .org-person :global(.prose){font-size:14px}
+}
+@media(max-width:600px){
+ .vq-org-chart{padding:20px 12px}.org-teams{display:block;margin-left:12px!important;border-left:2px solid var(--org-line);padding:20px 0 0 16px!important}
+ .org-teams{margin-top:16px!important}.org-teams::before{display:block;top:-16px;left:-2px;width:calc(50% - 5px);height:16px;border-left:0;border-bottom:2px solid var(--org-line);border-right:2px solid var(--org-line)}.org-team{padding-bottom:24px}.org-team:last-child{padding-bottom:0}
+ .org-team::before,.org-team:first-child::before,.org-team:last-child::before{left:-16px;right:auto;top:30px;width:16px}.org-team::after{display:none}
+ .org-node :global(.prose){font-size:14px}
+}
+</style>

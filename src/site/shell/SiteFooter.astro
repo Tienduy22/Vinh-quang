@@ -1,0 +1,66 @@
+---
+import type {SiteFooterProps} from "./shell-contract";
+interface Props extends SiteFooterProps {}
+const {identity,items=[],contactItems=[],partners=[],brandSpriteUrl,homeHref,labels,menuAvailable}=Astro.props;
+const address=contactItems.find(x=>x.url.startsWith("https://www.google.com/maps/search/"));
+const query=address?new URL(address.url).searchParams.get("query"):null;
+const mapEmbed=query?`https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`:null;
+
+const companyIcons:Record<string,string>={"Giới thiệu về Vinh Quang":"company-1","Sơ đồ tổ chức":"company-2","Đường dây nóng":"company-4","Gửi câu hỏi tới Vinh Quang":"company-5","Đặt lịch bảo dưỡng":"sales-4","Thông tin dịch vụ":"support-1","Quy trình kỹ thuật":"company-3","Phụ tùng chính hãng":"support-4","Cứu hộ giao thông":"support-5","Hỏi đáp kỹ thuật":"support-6"};
+---
+<footer style={brandSpriteUrl ? `--vq-footer-brand-sprite: url(${JSON.stringify(brandSpriteUrl)})` : undefined} class="footer vq-reference-footer" data-footer-menu-state={menuAvailable?"exact":"missing"}>
+ <div class="container">
+  <div class="vq-footer-columns">
+   <section><h2>{labels.company}</h2><nav class="vq-footer-list" aria-label={labels.footerNavigation}>{(items??[]).map(item=><a href={item.url}><span class="vq-footer-icon vq-footer-icon--company" data-icon={companyIcons[item.label]} aria-hidden="true"></span><span>{item.label}</span></a>)}</nav></section>
+   {partners.length>0&&<section><h2>{labels.partners}</h2><ul class="vq-footer-list">{partners.map(partner=><li>{partner.url?<a href={partner.url}><span class="vq-footer-icon vq-footer-icon--brand" data-icon={partner.label.toLowerCase()} aria-hidden="true"></span><span>{partner.label}</span></a>:<span>{partner.label}</span>}</li>)}</ul></section>}
+   {mapEmbed&&<iframe class="vq-footer-map" src={mapEmbed} title={address?.label} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>}
+  </div>
+  <p class="vq-footer-copyright">© {new Date().getFullYear()} · <a href={homeHref}>{identity.siteTitle}</a>{address&&<> - <a class="vq-footer-address" href={address.url}>{address.label}</a></>}</p>
+ </div>
+</footer>
+<style>
+html.public-site-root .vq-reference-footer{background:#f0f0f0;color:#111;border-top:0;padding:28px 0 38px}
+html.public-site-root .vq-reference-footer .container{max-width:1480px}
+html.public-site-root .vq-reference-footer .vq-footer-copyright{margin:26px 0 0;text-align:center;color:#111;font-size:15px;line-height:1.7}
+html.public-site-root .vq-reference-footer .vq-footer-copyright>a{color:#b52939;font-weight:700}
+html.public-site-root .vq-reference-footer .vq-footer-copyright>.vq-footer-address{color:inherit;font-weight:400}
+.vq-footer-columns{display:grid;grid-template-columns:1fr .88fr 2fr;gap:36px;align-items:start}
+.vq-footer-columns>section{min-width:0}
+html.public-site-root .vq-reference-footer h2{margin:4px 0 16px;color:#080808;font-size:16px;font-weight:700;line-height:1.5}
+html.public-site-root .vq-reference-footer .vq-footer-list{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+html.public-site-root .vq-reference-footer a{color:#111;font-size:15px;line-height:1.6;text-decoration:none}
+html.public-site-root .vq-reference-footer .vq-footer-list a{display:flex;align-items:center;gap:6px;min-height:24px;width:fit-content}
+html.public-site-root .vq-reference-footer a:hover{color:#b52939;text-decoration:underline}
+html.public-site-root .vq-reference-footer a:focus-visible{outline:2px solid #d71920;outline-offset:3px}
+html.public-site-root .vq-reference-footer .vq-footer-list img,.vq-footer-list .icon{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.vq-footer-map{width:100%;height:313px;border:0;display:block}
+@media(max-width:850px){.vq-footer-columns{grid-template-columns:1fr 1fr;gap:24px}.vq-footer-map{grid-column:1/-1}}
+@media(max-width:550px){html.public-site-root .vq-reference-footer{padding:24px 0}.vq-footer-columns{gap:24px 16px}html.public-site-root .vq-reference-footer h2{font-size:14px}html.public-site-root .vq-reference-footer .vq-footer-list a{min-height:44px;font-size:14px}.vq-footer-map{height:280px}}
+
+/* Original footer sprites: keep individual offsets, including the smaller question icon. */
+.vq-footer-icon{display:inline-block;width:18px;height:20px;flex:0 0 18px;background-repeat:no-repeat}
+.vq-footer-icon--company{background-image:url('/footer-icons/icon-footer.png');background-size:13px}
+.vq-footer-icon--company[data-icon="company-1"]{background-position:0 -190px}
+.vq-footer-icon--company[data-icon="company-2"]{background-position:0 -207px}
+.vq-footer-icon--company[data-icon="company-4"]{background-position:0 -248px}
+.vq-footer-icon--company[data-icon="company-5"],.vq-footer-icon--company[data-icon="support-6"]{background-position:0 -142px;background-size:11px}
+.vq-footer-icon--company[data-icon="sales-4"]{background-position:0 -59px}
+.vq-footer-icon--company[data-icon="support-1"]{background-position:0 -80px}
+.vq-footer-icon--company[data-icon="company-3"]{background-position:1px -227px}
+.vq-footer-icon--company[data-icon="support-4"]{background-position:0 -133px}
+.vq-footer-icon--company[data-icon="support-5"]{background-position:0 -176px;background-size:15px}
+.vq-footer-icon--brand{background-image:var(--vq-footer-brand-sprite,none);background-size:15px}
+.vq-footer-icon--brand[data-icon="toyota"]{background-position:0 -16px}
+.vq-footer-icon--brand[data-icon="honda"]{background-position:0 -84px}
+.vq-footer-icon--brand[data-icon="mazda"]{background-position:0 -50px}
+.vq-footer-icon--brand[data-icon="isuzu"]{background-position:2px -127px;background-size:13px}
+.vq-footer-icon--brand[data-icon="mitsubishi"]{background-position:1px -130px}
+.vq-footer-icon--brand[data-icon="nissan"]{background-position:1px -33px}
+.vq-footer-icon--brand[data-icon="suzuki"]{background-position:1px 1px}
+.vq-footer-icon--brand[data-icon="hyundai"]{background-position:0 -73px;background-size:16px}
+.vq-footer-icon--brand[data-icon="kia"]{background-position:-1px -131px;background-size:17px}
+.vq-footer-icon--brand[data-icon="ford"]{background-position:0 -108px;background-size:16px}
+html.public-site-root .vq-reference-footer .vq-footer-list a{gap:3px;min-height:26px}
+html.public-site-root .vq-reference-footer .vq-footer-list{gap:0}
+@media(max-width:550px){html.public-site-root .vq-reference-footer .vq-footer-list a{min-height:44px}}
+</style>

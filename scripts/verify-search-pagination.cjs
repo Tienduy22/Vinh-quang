@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const ts=require('typescript');
+const text=fs.readFileSync('src/pages/search-gcse.astro','utf8');
+const source=text.slice(text.indexOf('const pageSize = 12;'),text.indexOf('\n  } catch (error)'));
+const js=ts.transpileModule(source+'\nreturn {links,nextCursor};',{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+const run=new AsyncFunction('q','selected','collections','locale','cursor','search','getEmDashEntry','partRedirectSlug','isPublishedPart','searchResultHref','Astro','links','nextCursor',js);
+const items=Array.from({length:30},(_,i)=>({id:String(i),slug:`entry-${i}`,collection:i<10?'posts':'products'}));
+const calls=[];const search=async(_q,o)=>{calls.push(o);const start=Number(o.cursor||0);return {items:items.slice(start,start+o.limit),nextCursor:start+o.limit<items.length?String(start+o.limit):undefined}};
+const get=async()=>({entry:{data:{status:'published'}}});
+const part=s=>Number(s.split('-')[1])<10?s:undefined;
+const test=(cursor,s=search)=>run('part',undefined,['posts','products'],'vi',cursor,s,get,part,()=>true,x=>'/'+x.slug,{},[],undefined);
+(async()=>{const first=await test();assert.equal(first.links.length,12);assert.deepEqual(first.links.map(x=>x.id),Array.from({length:12},(_,i)=>String(i+10)));assert.equal(first.nextCursor,'22');assert.deepEqual(calls.map(x=>x.limit),[12,10]);const second=await test(first.nextCursor);assert.equal(second.links.length,8);assert.equal(second.nextCursor,undefined);assert.equal(new Set([...first.links,...second.links].map(x=>x.id)).size,20);const loop=await test('2',async()=>({items:[],nextCursor:'2'}));assert.equal(loop.nextCursor,undefined);console.log('PASS: duplicate filtering fills pages without losing results, last page, repeated cursor guard. Mocked search only.');})().catch(e=>{console.error(e);process.exitCode=1});

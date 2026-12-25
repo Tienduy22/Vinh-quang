@@ -1,0 +1,168 @@
+TAP version 13
+# Subtest: valid public request
+ok 1 - valid public request
+  ---
+  duration_ms: 1.258285
+  type: 'test'
+  ...
+# Subtest: reject invalid coordinates and phone
+ok 2 - reject invalid coordinates and phone
+  ---
+  duration_ms: 0.54779
+  type: 'test'
+  ...
+# Subtest: departure requires accepted current quote and assignment
+ok 3 - departure requires accepted current quote and assignment
+  ---
+  duration_ms: 0.262207
+  type: 'test'
+  ...
+# Subtest: customer cancellation not allowed after departure
+ok 4 - customer cancellation not allowed after departure
+  ---
+  duration_ms: 0.343029
+  type: 'test'
+  ...
+# Subtest: quote total integer VND
+ok 5 - quote total integer VND
+  ---
+  duration_ms: 0.309138
+  type: 'test'
+  ...
+# Subtest: distance known one degree latitude
+ok 6 - distance known one degree latitude
+  ---
+  duration_ms: 0.337381
+  type: 'test'
+  ...
+# (node:6035) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full customer → quotation → assignment → GPS → payment → completion with persistent SQLite
+ok 7 - full customer → quotation → assignment → GPS → payment → completion with persistent SQLite
+  ---
+  duration_ms: 124.393261
+  type: 'test'
+  ...
+# Subtest: idempotency, authorization and secure duplicate lookup
+ok 8 - idempotency, authorization and secure duplicate lookup
+  ---
+  duration_ms: 23.646173
+  type: 'test'
+  ...
+# Subtest: one active assignment per team; location revision invalidates quote; reassignment revokes GPS
+ok 9 - one active assignment per team; location revision invalidates quote; reassignment revokes GPS
+  ---
+  duration_ms: 42.52792
+  type: 'test'
+  ...
+# Subtest: scheduled reminder deduplicates and terminal token is revoked after retention
+ok 10 - scheduled reminder deduplicates and terminal token is revoked after retention
+  ---
+  duration_ms: 19.660758
+  type: 'test'
+  ...
+# Subtest: CSV formula values are escaped; invalid JPEG rejected; push ciphertext includes RFC8188 header
+ok 11 - CSV formula values are escaped; invalid JPEG rejected; push ciphertext includes RFC8188 header
+  ---
+  duration_ms: 5.916818
+  type: 'test'
+  ...
+# Subtest: adaptive Turnstile permits low-risk requests and challenges repeated submissions without a provider call
+ok 12 - adaptive Turnstile permits low-risk requests and challenges repeated submissions without a provider call
+  ---
+  duration_ms: 17.354056
+  type: 'test'
+  ...
+# Subtest: location updates emit one correctly attributed audit event and notification
+ok 13 - location updates emit one correctly attributed audit event and notification
+  ---
+  duration_ms: 18.630879
+  type: 'test'
+  ...
+# Subtest: assignment audit identifies dispatcher and accepting staff, not previous customer actor
+ok 14 - assignment audit identifies dispatcher and accepting staff, not previous customer actor
+  ---
+  duration_ms: 23.10278
+  type: 'test'
+  ...
+# Subtest: management filters distinguish active, history and paginated totals
+ok 15 - management filters distinguish active, history and paginated totals
+  ---
+  duration_ms: 26.608687
+  type: 'test'
+  ...
+# Subtest: empty garage settings remain unconfigured rather than becoming coordinates 0,0
+ok 16 - empty garage settings remain unconfigured rather than becoming coordinates 0,0
+  ---
+  duration_ms: 16.072735
+  type: 'test'
+  ...
+# Subtest: revoking active staff releases team and blocks old GPS without resetting departure history
+ok 17 - revoking active staff releases team and blocks old GPS without resetting departure history
+  ---
+  duration_ms: 31.172728
+  type: 'test'
+  ...
+# Subtest: stale GPS reminder is deduplicated until a fresh location arrives
+ok 18 - stale GPS reminder is deduplicated until a fresh location arrives
+  ---
+  duration_ms: 23.69122
+  type: 'test'
+  ...
+# Subtest: v0.3 tracking recovery requires a verified admin and invalidates the previous link
+ok 19 - v0.3 tracking recovery requires a verified admin and invalidates the previous link
+  ---
+  duration_ms: 29.215475
+  type: 'test'
+  ...
+# Subtest: v0.3 void payment preserves the receipt, removes revenue and blocks unauthorized correction
+ok 20 - v0.3 void payment preserves the receipt, removes revenue and blocks unauthorized correction
+  ---
+  duration_ms: 37.536743
+  type: 'test'
+  ...
+# Subtest: v0.3 GPS pause is persisted and prevents incoming coordinates until authorized resume
+ok 21 - v0.3 GPS pause is persisted and prevents incoming coordinates until authorized resume
+  ---
+  duration_ms: 29.410039
+  type: 'test'
+  ...
+# Subtest: v0.3 GPS thresholds and polygon service area are configurable
+ok 22 - v0.3 GPS thresholds and polygon service area are configurable
+  ---
+  duration_ms: 22.373405
+  type: 'test'
+  ...
+# Subtest: v0.3 operations map paginates and filters completed requests without team GPS
+ok 23 - v0.3 operations map paginates and filters completed requests without team GPS
+  ---
+  duration_ms: 17.150547
+  type: 'test'
+  ...
+# Subtest: v0.3 notification pages preserve recipient scope and mark unread history
+ok 24 - v0.3 notification pages preserve recipient scope and mark unread history
+  ---
+  duration_ms: 28.221589
+  type: 'test'
+  ...
+# Subtest: v0.3 staff history only exposes completed tasks accepted by that employee
+ok 25 - v0.3 staff history only exposes completed tasks accepted by that employee
+  ---
+  duration_ms: 26.1346
+  type: 'test'
+  ...
+# Subtest: v0.3 cleanup deletes route coordinates after GPS retention and preserves anonymized statistics
+ok 26 - v0.3 cleanup deletes route coordinates after GPS retention and preserves anonymized statistics
+  ---
+  duration_ms: 33.207329
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 700.279309

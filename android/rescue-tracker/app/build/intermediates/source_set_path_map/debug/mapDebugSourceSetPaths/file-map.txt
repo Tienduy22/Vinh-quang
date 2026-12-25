@@ -1,0 +1,7 @@
+com.vinhquang.rescuetracker.app-pngs-0 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\build\generated\res\pngs\debug
+com.vinhquang.rescuetracker.app-resValues-1 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\build\generated\res\resValues\debug
+com.vinhquang.rescuetracker.app-packageDebugResources-2 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.vinhquang.rescuetracker.app-packageDebugResources-3 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.vinhquang.rescuetracker.app-debug-4 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.vinhquang.rescuetracker.app-debug-5 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\debug\res
+com.vinhquang.rescuetracker.app-main-6 D:\Vinh-quang\client-vinhquang-source\android\rescue-tracker\app\src\main\res

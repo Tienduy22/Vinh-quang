@@ -1,0 +1,90 @@
+---
+export const prerender = false;
+if ((Astro.locals.user?.role ?? 0) < 40) return new Response("Không có quyền truy cập", { status: 403, headers: { "Cache-Control": "no-store" } });
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Yêu cầu khách hàng – Vinh Quang Motors</title>
+  <style>
+    body{font:16px/1.5 system-ui,sans-serif;color:#163044;background:#f4f7f9;margin:0}
+    main{max-width:1200px;margin:auto;padding:24px}
+    h1{font-size:clamp(24px,3vw,36px)}
+    form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:24px 0}
+    label{display:grid;gap:5px;font-weight:600}
+    input,select,button{font:inherit;padding:9px 12px;border:1px solid #9eabb5;border-radius:6px;background:white}
+    button{cursor:pointer;background:#b3262e;color:white;border-color:#b3262e}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3f8dc7;outline-offset:2px}
+    .table-wrap{overflow-x:auto;background:white;border:1px solid #dce3e8;border-radius:8px}
+    table{width:100%;border-collapse:collapse;min-width:850px}
+    th,td{text-align:left;padding:12px;border-bottom:1px solid #e4e9ed;vertical-align:top}
+    th{background:#eaf0f4}
+    td small{display:block;color:#526574}
+    td details{max-width:300px;overflow-wrap:anywhere}
+    td select{min-width:155px}
+    #status{min-height:1.5em}
+    nav{display:flex;align-items:center;gap:12px;margin-top:20px}
+    nav button:disabled{opacity:.5;cursor:default}
+  </style>
+</head>
+<body><main>
+  <p><a href="/_emdash/admin">Quay về quản trị</a></p>
+  <h1>Yêu cầu khách hàng</h1>
+  <p>Yêu cầu đặt lịch đã được tiếp nhận và cần nhân viên xác nhận với khách hàng trước khi ghi lịch hẹn.</p>
+  <form id="filters">
+    <label>Tìm theo mã, tên hoặc số điện thoại <input name="q" type="search" maxlength="100" /></label>
+    <label>Loại yêu cầu <select name="kind"><option value="">Tất cả</option><option value="booking">Đặt lịch</option><option value="contact">Liên hệ</option><option value="question">Hỏi đáp kỹ thuật</option></select></label>
+    <label>Trạng thái <select name="status"><option value="">Tất cả</option><option value="new">Mới</option><option value="processing">Đang xử lý</option><option value="contacted">Đã liên hệ</option><option value="completed">Hoàn thành</option><option value="cancelled">Đã hủy</option></select></label>
+    <button type="submit">Lọc</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div class="table-wrap"><table><thead><tr><th>Mã / thời gian</th><th>Loại</th><th>Khách hàng</th><th>Chi tiết</th><th>Trạng thái</th></tr></thead><tbody id="requests"></tbody></table></div>
+  <nav aria-label="Phân trang"><button id="prev" type="button">Trang trước</button><span id="page"></span><button id="next" type="button">Trang sau</button></nav>
+</main>
+<script>
+  type Item={id:string;kind:string;customer_name:string;phone:string;email:string|null;payload:string;created_at:string;workflow_status:string};
+  const form=document.querySelector<HTMLFormElement>("#filters")!;
+  const tbody=document.querySelector<HTMLTableSectionElement>("#requests")!;
+  const status=document.querySelector<HTMLElement>("#status")!;
+  const pageLabel=document.querySelector<HTMLElement>("#page")!;
+  const prev=document.querySelector<HTMLButtonElement>("#prev")!;
+  const next=document.querySelector<HTMLButtonElement>("#next")!;
+  let page=1,total=0,loadVersion=0;
+  let activeLoad:AbortController|undefined;
+  const fieldLabels:Record<string,string>={ten:"Họ và tên",dien_thoai:"Số điện thoại",email:"Email",chu_de:"Chủ đề",tieu_de:"Tiêu đề",noi_dung:"Nội dung",hang_xe:"Hãng xe",dong_xe:"Dòng xe",dich_vu:"Dịch vụ",ngay_hen:"Ngày hẹn"};
+  const labels:Record<string,string>={new:"Mới",processing:"Đang xử lý",contacted:"Đã liên hệ",completed:"Hoàn thành",cancelled:"Đã hủy"};
+  function cell(row:HTMLTableRowElement,value:string){const td=row.insertCell();td.textContent=value;return td;}
+  async function load(){
+    const version=++loadVersion;activeLoad?.abort();const controller=new AbortController();activeLoad=controller;
+    prev.disabled=true;next.disabled=true;status.textContent="Đang tải yêu cầu…";
+    const params=new URLSearchParams();for(const [key,value] of new FormData(form))if(typeof value==="string")params.set(key,value);
+    params.set("page",String(page));
+    try{
+      const response=await fetch(`/api/staff/service-requests?${params}`,{credentials:"same-origin",signal:controller.signal});
+      if(!response.ok)throw new Error("Không thể tải yêu cầu.");
+      const data=await response.json() as {ok:boolean;total:number;items:Item[]};
+      if(!data.ok)throw new Error("Không thể tải yêu cầu.");
+      if(version!==loadVersion)return;
+      total=data.total;tbody.replaceChildren();
+      for(const item of data.items){
+        const row=tbody.insertRow();const id=cell(row,item.id);const time=document.createElement("small");time.textContent=new Intl.DateTimeFormat("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"}).format(new Date(item.created_at));id.appendChild(time);
+        cell(row,item.kind==="booking"?"Đặt lịch":item.kind==="question"?"Hỏi đáp kỹ thuật":"Liên hệ");
+        const customer=cell(row,item.customer_name);for(const value of [item.phone,item.email])if(value){const line=document.createElement("small");line.textContent=value;customer.appendChild(line);}
+        const detail=row.insertCell();const disclosure=document.createElement("details"),summary=document.createElement("summary"),list=document.createElement("dl");summary.textContent="Xem thông tin";let fields:Record<string,string>={};try{fields=JSON.parse(item.payload);}catch{}for(const [key,value] of Object.entries(fields)){if(!value)continue;const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=fieldLabels[key]||key;dd.textContent=value;list.appendChild(dt);list.appendChild(dd);}disclosure.appendChild(summary);disclosure.appendChild(list);detail.appendChild(disclosure);
+        const state=row.insertCell(),select=document.createElement("select");select.setAttribute("aria-label",`Trạng thái yêu cầu ${item.id}`);for(const [value,label] of Object.entries(labels)){const option=new Option(label,value);option.selected=value===item.workflow_status;select.add(option);}select.addEventListener("change",async()=>{select.disabled=true;status.textContent="Đang lưu trạng thái…";try{const result=await fetch("/api/staff/service-requests",{method:"PATCH",credentials:"same-origin",headers:{"content-type":"application/json","x-vq-request":"1"},body:JSON.stringify({id:item.id,status:select.value})});if(!result.ok)throw new Error();item.workflow_status=select.value;status.textContent="Đã cập nhật trạng thái.";}catch{select.value=item.workflow_status;status.textContent="Không thể cập nhật. Vui lòng thử lại.";}finally{select.disabled=false;}});state.appendChild(select);
+      }
+      status.textContent=data.items.length?`${total} yêu cầu.`:"Không có yêu cầu phù hợp.";
+      pageLabel.textContent=`Trang ${page} / ${Math.max(1,Math.ceil(total/50))}`;
+      prev.disabled=page<=1;next.disabled=page*50>=total;
+    }catch{if(version===loadVersion){status.textContent="Không thể tải yêu cầu. Vui lòng thử lọc lại.";prev.disabled=page<=1;next.disabled=page*50>=total;}}
+  }
+  form.addEventListener("submit",event=>{event.preventDefault();page=1;void load();});
+  prev.addEventListener("click",()=>{if(page>1){page--;void load();}});
+  next.addEventListener("click",()=>{if(page*50<total){page++;void load();}});
+  void load();
+</script>
+</body></html>

@@ -1,0 +1,29 @@
+---
+import { seoOrigin } from "@site/config/seo-origin";
+import {publicLegacySlug} from "@site/config/url-policy";
+import {loadListing} from "@queries/listing";
+import {decodeSlug,getEmDashEntry,getSeoMeta,getMenuWithCacheHint,getMenus} from "emdash";
+import Base from "@layouts/Base.astro";
+import ServiceDetail from "@site/compositions/ServiceDetail.astro";
+import {resolveMediaUrl} from "@components/media";
+import {resolveSiteLocale} from "@site/config/locale";
+import {homeHref,collectionIndexHref,entryHref,toTermLinks,localizePublicHref} from "@site/config/url-policy";
+const locale=resolveSiteLocale(Astro.currentLocale);const slug=publicLegacySlug(Astro.url.pathname,"services")??decodeSlug(Astro.params.slug);if(!slug)return new Response(null,{status:404});const r=await getEmDashEntry("services",slug,{locale});if(r.error)return new Response("Không thể tải dịch vụ",{status:500});if(!r.entry||r.fallbackLocale||r.entry.data.status!=="published")return new Response(null,{status:404});const e=r.entry,d=e.data;const serviceHref=entryHref("services",e,locale);if(publicLegacySlug(serviceHref,"services")&&Astro.url.pathname!==serviceHref)return Astro.redirect(serviceHref+Astro.url.search,301);if(Astro.cache?.enabled){Astro.cache.set(r.cacheHint);}const seo=getSeoMeta(e,{ defaultTitle: d.title, defaultDescription: d.excerpt, siteUrl:seoOrigin(Astro.url),path:serviceHref,defaultOgImage:resolveMediaUrl(d.hero_image,Astro.url.origin)});
+const rescue=slug==="cuu-ho-giao-thong";let rescuePhone:{label:string;url:string}|undefined;let contactHref:string|undefined;if(rescue){const [m,menus]=await Promise.all([getMenuWithCacheHint("shell-contact",{locale}),getMenus({locale})]);Astro.cache?.enabled&&Astro.cache.set(m.cacheHint);if(menus.some(x=>x.name==="shell-contact"&&x.locale===locale)){rescuePhone=m.data?.items?.find(x=>x.url.startsWith("tel:")&&/cứu hộ/i.test(x.label));}contactHref=localizePublicHref("/lien-he",locale);}
+// Optional enhancement: only recommend published articles sharing a service tag.
+const serviceTags=(d.terms?.tag??[]).map(term=>term.slug);
+const selectedSlugs=(d.related_post_slugs??[]).flatMap(item=>item.post_slug?[item.post_slug]:[]);
+let relatedListing=serviceTags.length?await loadListing("posts",{
+  locale,status:"published",where:{tag:serviceTags,...(selectedSlugs.length?{slug:selectedSlugs}:{})},limit:3,includeTerms:["tag"],
+  orderBy:{published_at:"desc"},
+}):null;
+if(relatedListing&&Astro.cache?.enabled)Astro.cache.set(relatedListing.cacheHint);
+// An obsolete curated list must not bring unrelated articles back into the panel.
+if(relatedListing&&!relatedListing.error&&!relatedListing.entries.length&&selectedSlugs.length){
+  relatedListing=await loadListing("posts",{locale,status:"published",where:{tag:serviceTags},limit:3,includeTerms:["tag"],orderBy:{published_at:"desc"}});
+}
+if(relatedListing?.error)console.error(`[service:${slug}] Related posts unavailable`,relatedListing.error);
+if(relatedListing&&Astro.cache?.enabled)Astro.cache.set(relatedListing.cacheHint);
+const related=relatedListing&&!relatedListing.error?relatedListing.entries.filter(p=>relatedListing!.getTerms("tag",p.data.id).some(term=>serviceTags.includes(term.slug))).map(p=>({title:p.data.title,href:entryHref("posts",p,locale)})):[];
+---
+<Base title={seo.title} description={seo.description} image={seo.ogImage} canonical={new URL(serviceHref,seoOrigin(Astro.url)).href} robots={seo.robots} content={{collection:"services",id:d.id,slug:e.id}}><ServiceDetail data={d} {rescue} {rescuePhone} {contactHref} homeHref={homeHref(locale)} indexHref={collectionIndexHref("services",locale)} {related} terms={[...toTermLinks("line",d.terms?.line??[],locale),...toTermLinks("tag",d.terms?.tag??[],locale)]}/></Base>

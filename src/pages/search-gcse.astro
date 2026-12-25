@@ -1,0 +1,97 @@
+---
+import { pageView } from "@site/config/page-view";
+import { partRedirectSlug, isPublishedPart } from "@site/config/part-redirect-policy";
+import { seoOrigin } from "@site/config/seo-origin";
+export const prerender = false;
+import { search, getEmDashEntry, getSeoMeta } from "emdash";
+import Base from "@layouts/Base.astro";
+import { InsideHero } from "@components/page";
+import { resolveSiteLocale } from "@site/config/locale";
+import { homeHref, searchPath, searchResultHref } from "@site/config/url-policy";
+const locale = resolveSiteLocale(Astro.currentLocale);
+if (Astro.url.pathname !== searchPath) return Astro.redirect(searchPath + Astro.url.search, 301);
+const q = (Astro.url.searchParams.get("q") || "").trim().slice(0, 300);
+const collections = ["posts", "pages", "products", "services"] as const;
+const selected = collections.find(x => x === Astro.url.searchParams.get("collection"));
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const queryHref = (next?: string) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (selected) params.set("collection", selected);
+  if (next) params.set("cursor", next);
+  return `${searchPath}${params.size ? `?${params}` : ""}`;
+};
+// Old numbered URLs restart at the first page, without scanning previous batches.
+if (Astro.url.searchParams.has("page") || (cursor && (cursor.length > 512 || !q))) {
+  return Astro.redirect(queryHref(), 302);
+}
+const page = await getEmDashEntry("pages", "search-gcse", { locale });
+if (page.error) return new Response("Không thể tải tìm kiếm", { status: 500 });
+const d = page.fallbackLocale || !page.entry ? undefined : pageView(page.entry.data);
+if (!d) return new Response(null, { status: 404 });
+const seo = getSeoMeta(page.entry!, {siteUrl:seoOrigin(Astro.url),path:searchPath,defaultTitle:d.title,defaultDescription:d.excerpt});
+type SearchItem = Awaited<ReturnType<typeof search>>["items"][number];
+let links: (SearchItem & { href: string })[] = [];
+let nextCursor: string | undefined;
+if (q) {
+  try {
+    // Consume only the remaining page capacity per batch, so no results are lost
+    // when EmDash returns an opaque continuation cursor. Bound backend work.
+    const pageSize = 12;
+    const seenCursors = new Set<string>(cursor ? [cursor] : []);
+    const checkedParts = new Map<string, Promise<boolean>>();
+    let currentCursor = cursor;
+    for (let pass = 0; pass < 8 && links.length < pageSize; pass++) {
+      const batch = await search(q, { collections: selected ? [selected] : [...collections], limit: pageSize - links.length, locale, status: "published", cursor: currentCursor });
+      const duplicateSlugs = await Promise.all(batch.items.map(async item => {
+        const postSlug = item.collection === "posts" ? item.slug : undefined;
+        const slug = postSlug ? partRedirectSlug(postSlug) : undefined;
+        if (!slug || !postSlug) return null;
+        let check = checkedParts.get(postSlug);
+        if (!check) {
+          check = (async () => {
+            const result = await getEmDashEntry("products", slug, { locale });
+            if (result.error) throw result.error;
+            if (Astro.cache?.enabled && result.cacheHint) Astro.cache.set(result.cacheHint);
+            return !!result.entry && !result.fallbackLocale && isPublishedPart(postSlug, result.entry.data);
+          })();
+          checkedParts.set(postSlug, check);
+        }
+        return await check ? item.id : null;
+      }));
+      links.push(...batch.items.flatMap(item => {
+        if (duplicateSlugs.includes(item.id)) return [];
+        const href = searchResultHref(item, locale);
+        return href ? [{ ...item, href }] : [];
+      }));
+      nextCursor = batch.nextCursor && !seenCursors.has(batch.nextCursor) ? batch.nextCursor : undefined;
+      if (!nextCursor) break;
+      seenCursors.add(nextCursor);
+      currentCursor = nextCursor;
+    }
+  } catch (error) {
+    if (cursor && error instanceof Error && (error.name === "InvalidCursorError" || /invalid cursor/i.test(error.message))) return Astro.redirect(queryHref(), 302);
+    console.error("[vq-search] Unable to search");
+    return new Response("Không thể tìm kiếm", { status: 503 });
+  }
+}
+const labels: Record<string, string> = { posts: "Bài viết", pages: "Trang", products: "Phụ tùng", services: "Dịch vụ" };
+---
+<Base title={seo.title} description={seo.description} robots="noindex,follow" canonical={new URL(searchPath, seoOrigin(Astro.url)).href}>
+  <InsideHero title={d.hero_title || d.title} description={d.hero_description} image={d.hero_image} kind="listing" breadcrumbs={[{label:"Trang chủ",href:homeHref(locale)},{label:d.title}]} />
+  <section class="section section-alt"><div class="container">
+    <form method="get" action={searchPath} class="catalog-toolbar">
+      <input type="search" name="q" value={q} maxlength="300" placeholder="Tìm kiếm" aria-label="Từ khóa" />
+      <select name="collection" aria-label="Loại nội dung"><option value="">Tất cả</option>{collections.map(x => <option value={x} selected={selected===x}>{labels[x]}</option>)}</select>
+      <button class="button button-primary" type="submit">Tìm kiếm</button>
+    </form>
+    {q && <p>{links.length} kết quả trên trang này cho “{q}”{nextCursor ? " · Còn kết quả khác" : ""}</p>}
+    <div class="search-results">{links.map(r => <article class="search-result"><a href={r.href}><span class="eyebrow">{labels[r.collection]}</span><h2>{r.title}</h2>{r.snippet && <p>{r.snippet.replace(/<[^>]*>/g, "")}</p>}</a></article>)}</div>
+    {q && !links.length && <p>{nextCursor ? "Trang này không có kết quả có đường dẫn công khai." : "Không tìm thấy kết quả phù hợp."}</p>}
+    {q && (cursor || nextCursor) && <nav class="vq-search-pagination" aria-label="Phân trang tìm kiếm">
+      {cursor && <a class="button button-outline" href={queryHref()}>Về trang đầu</a>}
+      {nextCursor && <a class="button button-primary" rel="next" href={queryHref(nextCursor)}>Trang tiếp theo</a>}
+    </nav>}
+  </div></section>
+</Base>
+<style>.vq-search-pagination{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}</style>

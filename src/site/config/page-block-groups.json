@@ -1,0 +1,107 @@
+{
+  "vq_hero": {
+    "label": "Hero",
+    "fields": [
+      "hero_title",
+      "hero_description",
+      "hero_image",
+      "hero_eyebrow",
+      "hero_cta_label",
+      "hero_cta_url",
+      "hero_secondary_cta_label",
+      "hero_secondary_cta_url",
+      "hero_caption",
+      "hero_mode",
+      "hero_slides",
+      "hero_badges"
+    ]
+  },
+  "vq_navigation": {
+    "label": "Liên kết nhanh",
+    "fields": [
+      "quick_links"
+    ]
+  },
+  "vq_symptoms": {
+    "label": "Triệu chứng xe",
+    "fields": [
+      "symptom_options",
+      "symptom_result_label"
+    ]
+  },
+  "vq_campaign": {
+    "label": "Chương trình ưu đãi",
+    "fields": [
+      "campaign_slides"
+    ]
+  },
+  "vq_process": {
+    "label": "Quy trình kỹ thuật",
+    "fields": [
+      "process_steps"
+    ]
+  },
+  "vq_facility": {
+    "label": "Cơ sở vật chất",
+    "fields": [
+      "facility_image",
+      "facility_title",
+      "facility_description",
+      "facility_cta_label",
+      "facility_cta_url"
+    ]
+  },
+  "vq_knowledge": {
+    "label": "Hỏi đáp và bài viết nổi bật",
+    "fields": [
+      "faq_items",
+      "featured_post_slugs"
+    ]
+  },
+  "vq_headings": {
+    "label": "Tiêu đề các section",
+    "fields": [
+      "section_headings"
+    ]
+  },
+  "vq_contact_cta": {
+    "label": "Kêu gọi liên hệ",
+    "fields": [
+      "contact_cta_title",
+      "contact_cta_description",
+      "contact_cta_label",
+      "contact_cta_url"
+    ]
+  },
+  "vq_company": {
+    "label": "Giới thiệu công ty",
+    "fields": [
+      "timeline",
+      "equipment_items",
+      "certificate_items"
+    ]
+  },
+  "vq_brands": {
+    "label": "Danh sách hãng xe",
+    "fields": [
+      "vehicle_brands",
+      "footer_brand_sprite"
+    ]
+  },
+  "vq_form": {
+    "label": "Cấu hình biểu mẫu",
+    "fields": [
+      "form_fields"
+    ]
+  },
+  "vq_archive": {
+    "label": "Danh mục và thông báo",
+    "fields": [
+      "archive_category",
+      "notice",
+      "post_detail_background",
+      "technical_detail_intro",
+      "archive_topic_tags"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+node_modules
+dist
+.astro
+.emdash/migrations.json
+uploads
+data.db
+.wrangler
+
+# Environment / Wrangler secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Environment-specific deployment config and local Wrangler state
+wrangler.staging.jsonc
+.wrangler-config/
+
+# Private local artifacts and handoff archives
+*.zip
+*.log
+
+# Local generated maintenance outputs
+*.bak
+vq-*-output/
+vq-*-backup-*.json
+
+# QA outputs live outside the source handoff
+evidence/
+qa-artifacts/
+screenshots/
+recordings/
+*-audit-report/
+*-audit-retry/
+a11y-audit-v*/
+seo-audit-pagination/
+vq-*-report.json

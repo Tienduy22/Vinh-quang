@@ -1,0 +1,25 @@
+---
+interface Props { hotline: string; }
+const { hotline }=Astro.props;
+---
+<dialog class="vq-rescue-dialog" id="vq-rescue-dialog" aria-labelledby="vq-rescue-title">
+  <header class="vq-rescue-dialog-header"><div><strong id="vq-rescue-title">Yêu cầu cứu hộ</strong><small>Vinh Quang Motors · Hỗ trợ trên đường</small></div><a href={hotline}>Gọi hotline</a><button type="button" data-rescue-close aria-label="Đóng yêu cầu cứu hộ">×</button></header>
+  <iframe title="Biểu mẫu cứu hộ ô tô" data-rescue-frame allow="geolocation" referrerpolicy="no-referrer"></iframe>
+</dialog>
+<script>
+  const dialog=document.querySelector<HTMLDialogElement>('#vq-rescue-dialog');
+  const trigger=document.querySelector<HTMLAnchorElement>('[data-vq-rescue-trigger]');
+  const frame=dialog?.querySelector<HTMLIFrameElement>('[data-rescue-frame]');
+  if(dialog&&trigger&&frame&&typeof dialog.showModal==='function'){
+    trigger.addEventListener('click',event=>{event.preventDefault();if(!frame.hasAttribute('src'))frame.src='/rescue/new';dialog.showModal();trigger.setAttribute('aria-expanded','true');});
+    dialog.querySelector('[data-rescue-close]')?.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');trigger.focus();});
+    dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+  }
+</script>
+<style>
+ .vq-rescue-dialog{box-sizing:border-box;width:min(880px,calc(100vw - 48px));height:min(880px,calc(100dvh - 48px));max-width:none;max-height:none;border:1px solid #d7e1e5;border-radius:16px;padding:0;background:#fff;color:#142f40;overflow:hidden;box-shadow:0 24px 72px #13273435;font:16px/1.5 'Segoe UI',system-ui,sans-serif;}
+ .vq-rescue-dialog[open]{display:flex;flex-direction:column;}.vq-rescue-dialog::backdrop{background:#13273480;}
+ .vq-rescue-dialog-header{display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #e5e5e7;background:#fff;color:#24272c;flex:none;}.vq-rescue-dialog-header div{flex:1;min-width:0;}.vq-rescue-dialog-header strong,.vq-rescue-dialog-header small{display:block;}.vq-rescue-dialog-header strong{font-size:18px;line-height:1.3}.vq-rescue-dialog-header small{color:#62666e}.vq-rescue-dialog-header a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #dedfe2;border-radius:8px;color:#24272c;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;}.vq-rescue-dialog-header a:hover,.vq-rescue-dialog-header button:hover{background:#f3f3f4}.vq-rescue-dialog-header button{font:24px/1 system-ui;border:1px solid #dedfe2;background:transparent;color:#24272c;cursor:pointer;width:44px;height:44px;flex:none;border-radius:8px;}.vq-rescue-dialog iframe{border:0;width:100%;flex:1;min-height:0;background:white;}.vq-rescue-dialog :is(a,button):focus-visible{outline:3px solid #a6192e;outline-offset:3px;}
+ @media(max-width:700px){.vq-rescue-dialog{inset:0;margin:0;width:100%;height:100dvh;border-radius:0;}.vq-rescue-dialog-header{padding-top:max(12px,env(safe-area-inset-top));}}
+</style>

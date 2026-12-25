@@ -1,0 +1,145 @@
+---
+import { readPage, normalizedPagination } from "@components/navigation";
+import { decodeSlug } from "emdash";
+import { brandTaxonomySlug, legacyBrandHref } from "@site/config/url-policy";
+import { seoOrigin } from "@site/config/seo-origin";
+import {Pagination} from "@components/navigation";
+import {CmsPhoto} from "@components/media";
+import Base from "@layouts/Base.astro";
+import { toPostCardProps } from "@components/post";
+import { toProductCardProps } from "@components/product";
+import { loadListing } from "@queries/listing";
+import { loadTerm } from "@queries/term";
+import TaxonomyArchive from "@site/compositions/TaxonomyArchive.astro";
+import { createDateFormatter, resolveSiteLocale } from "@site/config/locale";
+import { getSiteMessages } from "@site/config/messages";
+import { entryHref, toTermLinks } from "@site/config/url-policy";
+
+const locale = resolveSiteLocale(Astro.currentLocale);
+const messages = getSiteMessages(locale);
+const formatDate = createDateFormatter(locale);
+const publicSlug = decodeSlug(Astro.params.slug);
+if (!publicSlug) return new Response(null, { status: 404 });
+const slug = brandTaxonomySlug(publicSlug);
+
+const {
+	term,
+	error: termError,
+	cacheHint: termCacheHint,
+} = await loadTerm("tag", slug, { locale });
+
+if (termError) {
+	console.error(`[tag:${locale}:${slug}] Failed to load term:`, termError);
+	return new Response("Unable to load tag", { status: 500 });
+}
+
+if (!term) return new Response(null, { status: 404 });
+const brandPath = legacyBrandHref(term.slug);
+if (brandPath && Astro.url.pathname !== brandPath) return Astro.redirect(brandPath + Astro.url.search, 301);
+
+const pageParam=(name:string)=>readPage(Astro.url,name);
+const postPage=pageParam("postPage"),productPage=pageParam("productPage"),servicePage=pageParam("servicePage");
+
+const [postListing, productListing, serviceListing] = await Promise.all([
+	loadListing("posts", {
+		locale,
+		where: brandPath ? undefined : { tag: term.slug },
+		postBrand: brandPath ? {name: term.slug.replace(/^xe-o-to-/, ""), tag: term.slug} : undefined,
+		orderBy: { published_at: "desc" },
+		limit: 20,
+		page: postPage,
+		includeTerms: ["category", "tag"],
+	}),
+	loadListing("products", {
+		locale,
+		where: { tag: term.slug },
+		orderBy: { created_at: "asc" },
+		limit: 20,
+		page: productPage,
+		includeTerms: ["type", "tag"],
+	}),
+    loadListing("services", {locale, where:{tag:term.slug},limit:20,page:servicePage,includeTerms:["line"]}),
+]);
+
+if (postListing.error || productListing.error || serviceListing.error) {
+	console.error(`[tag:${locale}:${term.slug}] Failed to load tagged content:`, {
+		posts: postListing.error,
+		products: productListing.error,
+	});
+	return new Response("Unable to load tagged content", { status: 500 });
+}
+
+const normalized = normalizedPagination(Astro.url, {postPage:postListing.totalPages, productPage:productListing.totalPages, servicePage:serviceListing.totalPages});
+if (normalized) return Astro.redirect(normalized, 301);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(termCacheHint);
+	Astro.cache.set(postListing.cacheHint);
+	Astro.cache.set(productListing.cacheHint);
+    Astro.cache.set(serviceListing.cacheHint);
+}
+
+const postCards = postListing.entries.map((post) =>
+	toPostCardProps(post, {
+		href: entryHref("posts", post, locale),
+		categories: toTermLinks(
+			"category",
+			postListing.getTerms("category", post.data.id),
+			locale,
+		),
+		tags: toTermLinks(
+			"tag",
+			postListing.getTerms("tag", post.data.id),
+			locale,
+		),
+		formatDate,
+	}),
+);
+
+const productCards = productListing.entries.map((product) =>
+	toProductCardProps(product, {
+		href: entryHref("products", product, locale),
+		types: toTermLinks(
+			"type",
+			productListing.getTerms("type", product.data.id),
+			locale,
+		),
+		tags: toTermLinks(
+			"tag",
+			productListing.getTerms("tag", product.data.id),
+			locale,
+		),
+	}),
+);
+
+const sections = [
+	{
+		kind: "posts" as const,
+		items: postCards,
+		pagination:{ariaLabel:messages.taxonomy.tag.postPagination,pageNumber:postListing.pageNumber,totalPages:postListing.totalPages,url:Astro.url,param:"postPage"},
+	},
+	{
+		kind: "products" as const,
+		items: productCards,
+		pagination:{ariaLabel:messages.taxonomy.tag.productPagination,pageNumber:productListing.pageNumber,totalPages:productListing.totalPages,url:Astro.url,param:"productPage"},
+	},
+];
+---
+
+<Base
+	canonical={brandPath ? new URL(brandPath, seoOrigin(Astro.url)).href : undefined}
+	robots={Math.max(postPage,productPage,servicePage)>1?"noindex,follow":undefined}
+	title={messages.taxonomy.tag.title(term.label)}
+	description={messages.taxonomy.tag.description(term.label)}
+>
+	<TaxonomyArchive
+		taxonomy="tag"
+		label={term.label}
+		{sections}
+		emptyMessage={messages.taxonomy.tag.empty}
+		labels={messages.taxonomy}
+		postLabels={messages.posts}
+		productLabels={messages.products}
+	/>
+{serviceListing.entries.length>0&&<section class="section"><div class="container"><h2>Dịch vụ</h2><div class="service-grid">{serviceListing.entries.map(e=><a class="service-card" href={entryHref("services",e,locale)}><div class="card-media"><CmsPhoto image={e.data.featured_image}/></div><div class="card-content"><h3>{e.data.display_title||e.data.title}</h3><p>{e.data.excerpt}</p></div></a>)}</div><Pagination pageNumber={serviceListing.pageNumber} totalPages={serviceListing.totalPages} url={Astro.url} param="servicePage" ariaLabel="Phân trang dịch vụ"/></div></section>}
+</Base>

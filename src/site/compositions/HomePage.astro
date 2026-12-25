@@ -1,0 +1,122 @@
+---
+import { canonicalInternalHref } from "@site/config/url-policy";
+import type {Post,Service} from "../../../emdash-env";
+import type {PageView as Page} from "@site/config/page-view";
+import {CmsPhoto, mediaDisplayLimit, resolveMediaUrl} from "@components/media";
+import {SectionHeading} from "@components/page";
+import {Prose} from "@components/content";
+import {serviceIcon} from "./service-icon";
+interface Props {data:Page;brands:NonNullable<Page["vehicle_brands"]>;services:{title:string;image?:Service["featured_image"];href:string}[];featured:{item:NonNullable<Page["featured_post_slugs"]>[number];post:Post;href:string}[];}
+const {data:d,featured,services,brands:directoryBrands}=Astro.props;
+const heading=(key:string)=>d.section_headings?.find(x=>x.section_key===key);
+// CMS owns brand media, labels, membership, order and destinations.
+const brands = directoryBrands.filter((brand, index, all) => {
+  const name = brand.name?.trim().toLowerCase();
+  return brand.featured !== false && !!name && !!brand.url && all.findIndex(item => item.name?.trim().toLowerCase() === name) === index;
+});
+const slides=d.hero_slides??[];const campaign=d.campaign_slides??[];
+const symptoms=d.symptom_options??[];const steps=d.process_steps??[];
+const heroDetails=(d.hero_badges??[]).filter(x=>x.icon==="pin"||x.icon==="phone");
+const heroProof=(d.hero_badges??[]).filter(x=>x.icon!=="pin"&&x.icon!=="phone");
+---
+<section class="hero" id="hero" data-hero>
+ <div class="hero-photos" aria-hidden="true">{slides.map((x,i)=><CmsPhoto image={x.image} decorative class={`hero-photo ${i===0?"active":""}`} loading={i===0?"eager":"lazy"}/>)}</div><div class="hero-gradient"></div>
+ <div class="container hero-content-wrap"><div class="hero-content"><span class="eyebrow eyebrow-light"><span></span>{d.hero_eyebrow}</span><h1 id="hero-title">{d.hero_title||d.title}</h1><p id="hero-description" data-default-description={d.hero_description||""}>{d.hero_description}</p>
+ <div class="hero-proof">{heroProof.map(x=><span><svg class="icon"><use href={`#i-${x.icon}`}/></svg>{x.label}</span>)}</div>
+ {heroDetails.length>0&&<div class="hero-details">{heroDetails.map(x=><a href={x.icon==="phone"?d.hero_cta_url:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((x.label??"").replace(/^Địa chỉ:\s*/i,""))}`}><svg class="icon" aria-hidden="true"><use href={`#i-${x.icon}`}/></svg><span>{x.label}</span></a>)}</div>}
+ <div class="hero-actions">{d.hero_cta_url&&<a class="button button-red button-lg" href={d.hero_cta_url}><svg class="icon"><use href="#i-phone"/></svg>{d.hero_cta_label}</a>}{d.hero_secondary_cta_url&&<a class="button button-ghost button-lg" href={d.hero_secondary_cta_url}><svg class="icon"><use href="#i-calendar"/></svg>{d.hero_secondary_cta_label}</a>}</div>
+ {slides.length>1&&<div class="hero-slide-controls"><button type="button" data-prev aria-label="Ảnh trước"><svg class="icon left"><use href="#i-chevron"/></svg></button><div class="hero-dots">{slides.map((x,i)=><button type="button" class:list={["hero-dot",i===0&&"active"]} data-slide={i} data-description={x.description} data-label={x.label} aria-current={i===0?"true":"false"} aria-label={`Ảnh ${i+1}`}/>)}</div><button type="button" data-next aria-label="Ảnh tiếp"><svg class="icon"><use href="#i-chevron"/></svg></button><span id="hero-slide-label">{slides[0]?.label}</span></div>}</div>{d.hero_caption&&<div class="hero-photo-caption">{d.hero_caption}</div>}</div>
+</section>
+<section class="fast-entry" aria-label={heading("fast-entry")?.title}><div class="container fast-entry-grid">{d.quick_links?.map(x=><a class:list={["fast-card",x.url?.startsWith("tel:")&&"fast-card-urgent"]} href={x.url}><span class="fast-icon"><svg class="icon"><use href={`#i-${x.icon}`}/></svg></span><span class="fast-copy"><strong>{x.title}</strong><small>{x.description}</small></span><svg class="icon"><use href="#i-arrow"/></svg></a>)}</div></section>
+{symptoms.length>0&&<section class="section problem-section" id="problem-finder"><div class="container"><SectionHeading heading={heading("problem-finder")}/><div class="problem-layout"><div class="symptom-grid" role="group" aria-label="Chọn dấu hiệu của xe">{symptoms.map((x,i)=><button type="button" class:list={["symptom",i===0&&"active"]} aria-pressed={i===0?"true":"false"} data-symptom={x.key} data-title={x.result_title} data-description={x.description} data-label={x.cta_label} data-url={x.cta_url}><svg class="icon"><use href={`#i-${x.icon}`}/></svg><span>{x.title}</span></button>)}</div><aside class="problem-result" aria-live="polite"><div class="result-top">{d.symptom_result_label}<svg class="icon"><use href="#i-shield"/></svg></div><h3 id="result-title">{symptoms[0].result_title}</h3><p id="result-description">{symptoms[0].description}</p><div class="result-bottom"><a class="result-link" id="result-link" href={symptoms[0].cta_url}>{symptoms[0].cta_label}</a></div></aside></div></div></section>}
+<section class="section services-section" id="services"><div class="container"><SectionHeading heading={heading("services")}/><div class="services-grid">{services.map(x=><a class="service-card" href={x.href}><div class="service-img">{x.image?<CmsPhoto image={x.image}/>:<span class="service-image-placeholder" aria-hidden="true"><svg class="icon"><use href={`#i-${serviceIcon(x.title)}`}/></svg></span>}</div><div class="service-info"><svg class="icon service-icon" aria-hidden="true"><use href={`#i-${serviceIcon(x.title)}`}/></svg><h3>{x.title}</h3><span class="service-arrow"><svg class="icon"><use href="#i-arrow-up"/></svg></span></div></a>)}</div></div></section>
+{campaign.length>0&&<section class="campaign-section" id="campaign"><div class="container" data-campaign>{campaign.map((x,i)=><div class="campaign-banner" data-campaign-slide={i} hidden={i!==0}><div class="campaign-decoration"></div><div class="campaign-media vq-image-size-guard" style={mediaDisplayLimit(x.image)}><CmsPhoto image={x.image} decorative loading={i===0?"eager":"lazy"}/></div><div class="campaign-copy"><div class="campaign-badge">{x.badge}</div><h2>{x.title}</h2><p>{x.description}</p><a class="button button-white" href={x.cta_url}>{x.cta_label}<svg class="icon"><use href="#i-arrow"/></svg></a></div><div class="campaign-controls"><button data-campaign-prev type="button" aria-label="Chương trình trước"><svg class="icon left"><use href="#i-chevron"/></svg></button><div class="campaign-dots">{campaign.map((_,j)=><button data-campaign-go={j} type="button" class:list={["campaign-dot",j===i&&"current"]} aria-label={`Chương trình ${j+1}`} aria-current={j===i?"true":"false"}/>)}</div><button data-campaign-next type="button" aria-label="Chương trình tiếp"><svg class="icon"><use href="#i-chevron"/></svg></button></div></div>)}</div></section>}
+<section class="section brand-section" id="brands"><div class="container"><SectionHeading heading={heading("brands")}/><div class="brand-carousel"><button class="brand-nav" id="brands-prev" aria-label="Hãng xe trước"><svg class="icon left"><use href="#i-chevron"/></svg></button><div class="brand-viewport" id="brands-viewport" tabindex="0" role="region" aria-label="Danh sách hãng xe"><div class="brand-track"><div class="brand-group">{brands.map(x=>{const logo=resolveMediaUrl(x.logo);return <a class="brand-item" href={canonicalInternalHref(x.url||"", Astro.url.origin)} aria-label={x.name}>{logo&&<img class="brand-logo" src={logo} alt="" width="136" height="88" loading="lazy" decoding="async"/>}{(!logo||x.logo_contains_wordmark!==true)&&<span class="brand-name">{x.name}</span>}</a>;})}</div></div></div><button class="brand-nav" id="brands-next" aria-label="Hãng xe tiếp"><svg class="icon"><use href="#i-chevron"/></svg></button></div><button type="button" class="brand-motion-toggle" aria-pressed="false" aria-label="Tạm dừng chuyển động hãng xe">Tạm dừng</button></div></section>
+{steps.length>0&&<section class="section process-section" id="process"><div class="container"><SectionHeading heading={heading("process")}/><div class="process-timeline" style={`--step-count:${steps.length};--step-inset:${50/steps.length}%`}><div class="process-base-line"><span class="process-fill" id="process-fill"></span><span class="process-car" aria-hidden="true"><svg class="icon"><use href="#i-car"/></svg></span></div>{steps.map((x,i)=><button type="button" class:list={["process-step",i===0&&"active"]} aria-pressed={i===0?"true":"false"} data-step={i} data-detail={x.detail} data-step-title={x.title}><span class="process-icon"><svg class="icon"><use href={`#i-${x.icon}`}/></svg></span><strong>{String(i+1).padStart(2,"0")}</strong><b>{x.title}</b><span>{x.description}</span></button>)}</div><div class="process-detail" aria-live="polite"><span class="process-detail-index" id="process-detail-index">BƯỚC 01</span><div class="process-detail-copy"><strong id="process-detail-title">{steps[0].title}</strong><p id="process-detail-text">{steps[0].detail}</p></div>{d.hero_secondary_cta_url&&<a href={d.hero_secondary_cta_url}>{d.hero_secondary_cta_label}</a>}</div></div></section>}
+<section class="section facility-section" id="facility"><div class="container facility-panel"><div class="facility-copy"><span class="eyebrow eyebrow-light">{heading("facility")?.eyebrow}</span><h2>{d.facility_title}</h2><p>{d.facility_description}</p><Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} content={d.content??[]} class="vq-facility-prose"/>{d.facility_cta_url&&<a class="button button-outline-light" href={d.facility_cta_url}>{d.facility_cta_label}</a>}</div><div class="facility-photo"><CmsPhoto image={d.facility_image}/></div></div></section>
+<section class="section knowledge-section" id="knowledge"><div class="container"><SectionHeading heading={heading("knowledge")}/><div class="knowledge-layout"><div class="faq-panel"><h3>Câu hỏi thường gặp</h3>{d.faq_items?.map(x=><details><summary>{x.question}<span>+</span></summary><p>{x.answer}</p></details>)}</div><div class="knowledge-cards">{featured.map(({item,post,href})=><a class="article-card" href={href}><div class="article-photo"><CmsPhoto image={item.image}/></div><div><span>{item.badge}</span><h3>{item.label||post.title}</h3><small>{item.cta_label}<svg class="icon"><use href="#i-arrow"/></svg></small></div></a>)}</div></div></div></section>
+<section class="bottom-contact" id="contact"><div class="container bottom-contact-inner"><div class="bottom-contact-copy"><span>{heading("contact")?.eyebrow}</span><h2>{d.contact_cta_title}</h2><p>{d.contact_cta_description}</p></div><div class="bottom-contact-actions">{d.hero_cta_url&&<a class="button button-red" href={d.hero_cta_url}><svg class="icon"><use href="#i-phone"/></svg>{d.hero_cta_label}</a>}{d.contact_cta_url&&<a class="button button-ghost" href={d.contact_cta_url}>{d.contact_cta_label}</a>}</div></div></section>
+<script>
+ const hero=document.querySelector("[data-hero]");const dots=Array.from(hero?.querySelectorAll<HTMLButtonElement>("[data-slide]")??[]);let active=0;
+ function choose(i:number){if(!dots.length)return;active=(i+dots.length)%dots.length;dots.forEach((b,j)=>{b.classList.toggle("active",j===active);b.setAttribute("aria-current",String(j===active));});hero?.querySelectorAll(".hero-photo").forEach((x,j)=>x.classList.toggle("active",j===active));const b=dots[active];const desc=document.querySelector("#hero-description");const label=document.querySelector("#hero-slide-label");if(desc instanceof HTMLElement)desc.textContent=b.dataset.description||desc.dataset.defaultDescription||"";if(label)label.textContent=b.dataset.label||"";}
+ dots.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));hero?.querySelector("[data-prev]")?.addEventListener("click",()=>choose(active-1));hero?.querySelector("[data-next]")?.addEventListener("click",()=>choose(active+1));
+ const cs=Array.from(document.querySelectorAll<HTMLElement>("[data-campaign-slide]"));let ci=0;function campaign(i:number,focus=true){if(!cs.length)return;ci=(i+cs.length)%cs.length;cs.forEach((x,j)=>x.hidden=j!==ci);if(focus)cs[ci]?.querySelector<HTMLButtonElement>(`[data-campaign-go="${ci}"]`)?.focus();}document.querySelectorAll("[data-campaign-prev]").forEach(b=>b.addEventListener("click",()=>campaign(ci-1)));document.querySelectorAll("[data-campaign-next]").forEach(b=>b.addEventListener("click",()=>campaign(ci+1)));document.querySelectorAll<HTMLButtonElement>("[data-campaign-go]").forEach(b=>b.addEventListener("click",()=>campaign(Number(b.dataset.campaignGo))));
+ function swipe(root:Element|null,move:(direction:number)=>void){
+  if(!root)return;let start:{x:number;y:number}|null=null;
+  root.addEventListener("touchstart",(event)=>{const e=event as TouchEvent;const target=e.target;start=e.touches.length===1&&!(target instanceof Element&&target.closest("button,a,input,select,textarea"))?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});
+  root.addEventListener("touchcancel",()=>{start=null;},{passive:true});
+  root.addEventListener("touchend",(event)=>{const e=event as TouchEvent;if(!start||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;start=null;if(Math.abs(dx)>55&&Math.abs(dx)>1.5*Math.abs(dy))move(dx<0?1:-1);},{passive:true});
+ }
+ if(dots.length>1)swipe(hero,d=>choose(active+d));
+ if(cs.length>1)swipe(document.querySelector("[data-campaign]"),d=>campaign(ci+d,false));
+ const brandCarousel=document.querySelector<HTMLElement>(".brand-carousel");
+ const viewport=document.querySelector<HTMLElement>("#brands-viewport");
+ const motionToggle=document.querySelector<HTMLButtonElement>(".brand-motion-toggle");
+ const reducedBrandMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+ if (brandCarousel && viewport && motionToggle) {
+  let frame=0,last=0,position=0,direction=1,manualUntil=0,userPaused=false,hovered=false,focused=false;
+  const syncButton=()=>{motionToggle.textContent=userPaused?"Tiếp tục":"Tạm dừng";motionToggle.setAttribute("aria-pressed",String(userPaused));motionToggle.setAttribute("aria-label",userPaused?"Tiếp tục chuyển động hãng xe":"Tạm dừng chuyển động hãng xe");motionToggle.hidden=reducedBrandMotion.matches;};
+  const tick=(now:number)=>{
+   const dt=Math.min(50,last?now-last:0);last=now;
+   const max=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
+   if(!reducedBrandMotion.matches&&!userPaused&&!hovered&&!focused&&!document.hidden&&now>=manualUntil&&max>1){
+    if(Math.abs(viewport.scrollLeft-position)>2)position=viewport.scrollLeft;
+    position=Math.max(0,Math.min(max,position+direction*dt*.035));
+    if(position>=max)direction=-1;else if(position<=0)direction=1;
+    viewport.scrollLeft=position;
+   }else position=viewport.scrollLeft;
+   frame=requestAnimationFrame(tick);
+  };
+  const manual=(step:number)=>{manualUntil=performance.now()+2500;viewport.scrollBy({left:step,behavior:reducedBrandMotion.matches?"auto":"smooth"});};
+  brandCarousel.addEventListener("pointerenter",()=>{hovered=true;});
+  brandCarousel.addEventListener("pointerleave",()=>{hovered=false;});
+  brandCarousel.addEventListener("focusin",()=>{focused=true;});
+  brandCarousel.addEventListener("focusout",event=>{focused=brandCarousel.contains(event.relatedTarget as Node|null);});
+  viewport.addEventListener("pointerdown",()=>{manualUntil=performance.now()+3000;},{passive:true});
+  viewport.addEventListener("pointerup",()=>{manualUntil=performance.now()+3000;},{passive:true});
+  viewport.addEventListener("wheel",()=>{manualUntil=performance.now()+3000;},{passive:true});
+  document.querySelector("#brands-prev")?.addEventListener("click",()=>manual(-220));
+  document.querySelector("#brands-next")?.addEventListener("click",()=>manual(220));
+  motionToggle.addEventListener("click",()=>{userPaused=!userPaused;syncButton();});
+  reducedBrandMotion.addEventListener("change",syncButton);syncButton();frame=requestAnimationFrame(tick);
+  window.addEventListener("pagehide",()=>{cancelAnimationFrame(frame);frame=0;});
+  window.addEventListener("pageshow",()=>{if(!frame){last=0;frame=requestAnimationFrame(tick);}});
+ }
+
+</script>
+<script>
+ // Independent interaction module: one state for selected symptom and recommendation.
+ const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>("[data-symptom]"));
+ const result=document.querySelector<HTMLElement>(".problem-result");
+ const title=document.querySelector("#result-title"),description=document.querySelector("#result-description"),link=document.querySelector<HTMLAnchorElement>("#result-link");
+ const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+ buttons.forEach(button=>button.addEventListener("click",()=>{
+  buttons.forEach(b=>{b.classList.toggle("active",b===button);b.setAttribute("aria-pressed",String(b===button));});
+  if(title)title.textContent=button.dataset.title||"";
+  if(description)description.textContent=button.dataset.description||"";
+  if(link){link.textContent=button.dataset.label||"";link.href=button.dataset.url||"/dich-vu";}
+  if(!reduced.matches)result?.animate([{opacity:.68},{opacity:1}],{duration:180,easing:"ease-out"});
+ }));
+ const section=document.querySelector<HTMLElement>("#process"),timeline=section?.querySelector<HTMLElement>(".process-timeline");
+ const steps=Array.from(timeline?.querySelectorAll<HTMLButtonElement>("[data-step]")??[]);
+ if(section&&timeline&&steps.length){
+  let active=-1, frame=0, manualY:number|null=null;
+  const setProgress=(value:number)=>{
+   const p=Math.min(1,Math.max(0,value));timeline.style.setProperty("--process-progress",`${p*100}%`);
+   const index=Math.min(steps.length-1,Math.floor(p*(steps.length-1)+.0001));
+   if(index===active)return;active=index;
+   steps.forEach((step,i)=>{step.classList.toggle("active",i===index);step.classList.toggle("completed",i<index);step.setAttribute("aria-pressed",String(i===index));});
+   const n=section.querySelector("#process-detail-index"),t=section.querySelector("#process-detail-text"),h=section.querySelector("#process-detail-title");
+   if(n)n.textContent=`BƯỚC ${String(index+1).padStart(2,"0")}`;
+   if(t)t.textContent=steps[index].dataset.detail||"";
+   if(h)h.textContent=steps[index].dataset.stepTitle||"";
+  };
+  const update=()=>{frame=0;if(manualY!==null&&Math.abs(window.scrollY-manualY)<8)return;manualY=null;if(reduced.matches)return;
+   const rect=timeline.getBoundingClientRect();const start=window.innerHeight*.82,end=window.innerHeight*.28-(window.matchMedia("(max-width:650px)").matches?Math.max(0,rect.height-window.innerHeight*.3):0);
+   setProgress((start-rect.top)/Math.max(1,start-end));
+  };
+  const queue=()=>{if(!frame)frame=requestAnimationFrame(update);};
+  steps.forEach((step,i)=>step.addEventListener("click",()=>{manualY=window.scrollY;setProgress(i/Math.max(1,steps.length-1));}));
+  setProgress(0);queue();window.addEventListener("scroll",queue,{passive:true});window.addEventListener("resize",queue,{passive:true});
+ }
+</script>

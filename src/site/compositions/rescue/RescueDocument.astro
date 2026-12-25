@@ -1,0 +1,23 @@
+---
+interface Props { title: string; mode: string; resourceId?: string; requiresLogin?: boolean; }
+const {title,mode,resourceId,requiresLogin=false}=Astro.props;
+Astro.response.headers.set('Cache-Control','private, no-store');
+Astro.response.headers.set('Referrer-Policy','no-referrer');
+Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
+Astro.response.headers.set('X-Content-Type-Options','nosniff');
+Astro.response.headers.set('Permissions-Policy','geolocation=(self)');
+---
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/><title>{title} – Vinh Quang Motors</title><link rel="stylesheet" href="/rescue/rescue.css" />{(mode==="management"||mode==="staff")&&<link rel="manifest" href={mode==="staff"?"/staff/rescue-mobile/manifest.webmanifest":"/staff/rescue/manifest.webmanifest"}/>}
+{(mode==="management"||mode==="staff")&&<link rel="apple-touch-icon" href="/rescue/icon-192.png"/>}</head>
+<body class="vq-rescue-app" data-mode={requiresLogin ? "login" : mode} data-resource={resourceId}>
+  <a class="rq-skip" href="#vq-rescue-main">Đến nội dung chính</a>
+  <main id="vq-rescue-main" aria-label={title}>
+    <section class="rq-boot" aria-live="polite">
+      <a class="rq-boot-brand" href="/">Vinh Quang <span>Cứu hộ ô tô</span></a>
+      {requiresLogin ? <div class="rq-boot-card"><p class="rq-eyebrow">Khu vực nội bộ</p><h1>Đăng nhập để tiếp tục</h1><p>Sử dụng tài khoản EmDash được cấp quyền cứu hộ để xem yêu cầu và nhiệm vụ của bạn.</p><a class="rq-button rq-primary" href="/_emdash/admin">Đăng nhập EmDash</a><a class="rq-link" href="/">Trở về website</a></div> : <div class="rq-boot-card"><p class="rq-eyebrow">Vinh Quang Rescue</p><h1>{title}</h1><p role="status">Đang tải thông tin cứu hộ…</p><div class="rq-skeleton" aria-hidden="true"></div><div class="rq-skeleton rq-skeleton-short" aria-hidden="true"></div></div>}
+    </section>
+  </main>
+  <noscript>Vui lòng bật JavaScript để sử dụng cứu hộ trực tuyến.</noscript>
+  <script>import './client.mjs';</script>
+</body></html>

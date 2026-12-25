@@ -1,0 +1,78 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "vinhquang-motors",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"d1_databases": [
+		{
+			"binding": "CHATBOT_DB",
+			"database_name": "vinhquang-chatbot-db",
+			"database_id": "71effe4e-6b07-41de-a148-a3554c736775",
+			"remote": true,
+			"migrations_dir": "./migrations/chatbot"
+		},
+		{
+			"binding": "DB",
+			"database_name": "vinhquang-motors",
+			"database_id": "d235a105-b04b-482f-b1cc-d1a316c0b889",
+			"remote": true,
+			"migrations_dir": "./migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"bucket_name": "vinhquang-motors",
+			"binding": "MEDIA",
+			"remote": true
+		},
+		{
+			"binding": "RESCUE_MEDIA",
+			"bucket_name": "vinhquang-rescue-media",
+			"remote": true
+		}
+	],
+	"worker_loaders": [
+		{
+			"binding": "LOADER"
+		}
+	],
+	"triggers": {
+		"crons": [
+			"*/5 * * * *",
+			"* * * * *"
+		]
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"vectorize": [
+		{
+			"binding": "CHATBOT_VECTOR",
+			"index_name": "vinhquang-chatbot-kb",
+			"remote": true
+		}
+	],
+	"services": [
+		{
+			"binding": "GEMINI_GATEWAY",
+			"service": "vinhquang-gemini-gateway"
+		}
+	],
+	"vars": {
+		"RESCUE_ENABLED": "true",
+		"CHATBOT_ENABLED": "true",
+		"CHAT_GATEWAY_ID": "default",
+		"CHAT_EMBEDDING_MODEL": "@cf/baai/bge-m3",
+		"CHAT_SEMANTIC_CACHE": "false",
+		"CHAT_CLASSIFIER_EMBEDDING": "true",
+		"CHAT_GROUNDING_EMBEDDING": "false",
+		"EMDASH_SITE_URL": "https://vinhquang-motors.tienduy.workers.dev",
+		"VQ_CANONICAL_ORIGIN": "https://vinhquangmotors.com.vn",
+		"RESCUE_HOTLINE": "0914486556",
+		"RESCUE_BOOTSTRAP_ADMIN_ID": "01M8PNZBWR56XFN3S5QNTAYAVP"
+	}
+}

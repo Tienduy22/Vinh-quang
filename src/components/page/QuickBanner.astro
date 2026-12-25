@@ -1,0 +1,5 @@
+---
+interface Props {heading?:{title?:string|null;description?:string|null;cta_url?:string|null;cta_label?:string|null};}
+const {heading:h}=Astro.props;
+---
+{h&&<section class="quick-banner"><div class="container"><div><h2>{h.title}</h2><p>{h.description}</p></div>{h.cta_url&&h.cta_label&&<a class="button button-primary" href={h.cta_url}>{h.cta_label}</a>}</div></section>}

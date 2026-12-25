@@ -1,0 +1,14 @@
+---
+import { readPage, normalizedPagination } from "@components/navigation";
+import {Pagination} from "@components/navigation";
+import {decodeSlug} from "emdash";
+import Base from "@layouts/Base.astro";
+import {loadListing} from "@queries/listing";
+import {loadTerm} from "@queries/term";
+import {resolveSiteLocale} from "@site/config/locale";
+import {entryHref,homeHref} from "@site/config/url-policy";
+import {InsideHero} from "@components/page";
+import {CmsPhoto} from "@components/media";
+const locale=resolveSiteLocale(Astro.currentLocale);const slug=decodeSlug(Astro.params.slug);const r=await loadTerm("line",slug,{locale});if(r.error)return new Response("Không thể tải nhóm dịch vụ",{status:500});if(!r.term)return new Response(null,{status:404});const page=readPage(Astro.url);const list=await loadListing("services",{locale,where:{line:r.term.slug},limit:20,page});if(list.error)return new Response("Không thể tải dịch vụ",{status:500});const normalized=normalizedPagination(Astro.url,{page:list.totalPages});if(normalized)return Astro.redirect(normalized,301);if(Astro.cache?.enabled){Astro.cache.set(r.cacheHint);Astro.cache.set(list.cacheHint);}
+---
+<Base robots={page>1?"noindex,follow":undefined} title={r.term.label} description={r.term.description?.trim() || `${r.term.label} tại Vinh Quang Motors – tìm hiểu các dịch vụ và thông tin hỗ trợ khách hàng.`}><InsideHero title={r.term.label} textOnly breadcrumbs={[{label:"Trang chủ",href:homeHref(locale)},{label:r.term.label}]}/><section class="section"><div class="container service-grid">{list.entries.map(e=><a class="service-card" href={entryHref("services",e,locale)}><div class="card-media"><CmsPhoto image={e.data.featured_image}/></div><div class="card-content"><h2>{e.data.display_title||e.data.title}</h2><p>{e.data.excerpt}</p></div></a>)}{!list.entries.length&&<p>Không có dịch vụ.</p>}</div><div class="container"><Pagination pageNumber={list.pageNumber} totalPages={list.totalPages} url={Astro.url}/></div></section></Base>

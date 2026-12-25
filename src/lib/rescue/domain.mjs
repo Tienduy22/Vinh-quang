@@ -1,0 +1,19 @@
+export const incidents = Object.freeze({ start: 'Không khởi động được', tyre: 'Thủng / nổ lốp', stall: 'Chết máy', accident: 'Tai nạn', fuel: 'Hết nhiên liệu', battery: 'Hết ắc quy', other: 'Sự cố khác' });
+export class RescueError extends Error {
+    constructor(code, message, status = 422) { super(message); this.code = code; this.status = status; }
+}
+export function requireCondition(condition, code, message, status = 422) { if (!condition)
+    throw new RescueError(code, message, status); }
+export function coordinates(latitude, longitude) { requireCondition(typeof latitude === 'number' && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && typeof longitude === 'number' && Number.isFinite(longitude) && Math.abs(longitude) <= 180, 'INVALID_LOCATION', 'Vị trí không hợp lệ.'); return { latitude, longitude }; }
+export function cleanText(value, max = 500) { requireCondition(value === undefined || value === null || typeof value === 'string', 'INVALID_TEXT', 'Nội dung không hợp lệ.'); const result = (value ?? '').trim(); requireCondition(result.length <= max, 'INVALID_TEXT', 'Nội dung quá dài.'); return result; }
+export function validateRequest(input, allowedIncidents = incidents) { requireCondition(input && typeof input === 'object', 'INVALID_REQUEST', 'Dữ liệu không hợp lệ.'); const phone = cleanText(input.phone, 24).replace(/[\s.()-]/g, '').replace(/^\+84/, '0'); requireCondition(/^0[0-9]{9,10}$/.test(phone), 'INVALID_PHONE', 'Số điện thoại không hợp lệ.'); requireCondition(Object.hasOwn(allowedIncidents, input.incident), 'INVALID_INCIDENT', 'Chọn loại sự cố.'); return { ...coordinates(input.latitude, input.longitude), phone, incident: input.incident, address: cleanText(input.address, 500), description: cleanText(input.description, 2000), vehicle: cleanText(input.vehicle, 100), plate: cleanText(input.plate, 30) }; }
+const edges = { new: ['received', 'cancelled'], received: ['awaiting_quote', 'cancelled'], awaiting_quote: ['awaiting_assignment', 'cancelled'], awaiting_assignment: ['assigned', 'awaiting_quote', 'cancelled'], assigned: ['ready', 'awaiting_assignment', 'awaiting_quote', 'cancelled'], ready: ['en_route', 'awaiting_assignment', 'awaiting_quote', 'cancelled'], en_route: ['arrived', 'awaiting_assignment', 'cancelled'], arrived: ['in_service', 'awaiting_assignment', 'cancelled'], in_service: ['completed', 'awaiting_assignment', 'cancelled'], completed: [], cancelled: [] };
+export function transition(from, to, context = {}) { requireCondition(edges[from]?.includes(to), 'INVALID_TRANSITION', 'Không thể chuyển trạng thái.', 409); if (context.customer && to === 'cancelled')
+    requireCondition(!context.departed && !['en_route', 'arrived', 'in_service'].includes(from), 'CANCEL_NOT_ALLOWED', 'Vui lòng liên hệ nhân viên để hủy.', 409); if (to === 'en_route')
+    requireCondition(context.quoteAccepted && context.assignmentAccepted, 'QUOTE_NOT_ACCEPTED', 'Cần xác nhận báo giá và nhiệm vụ.', 409); if (to === 'completed')
+    requireCondition(context.result?.trim() && context.quoteAccepted, 'COMPLETION_NOT_ALLOWED', 'Cần kết quả xử lý và báo giá đã xác nhận.', 409); return to; }
+export function quoteTotal(items) { requireCondition(Array.isArray(items) && items.length > 0 && items.length <= 30, 'INVALID_QUOTE', 'Cần ít nhất một khoản phí.'); let total = 0; for (const item of items) {
+    requireCondition(cleanText(item.description, 200) && Number.isSafeInteger(item.amount) && item.amount >= 0 && item.amount <= 1000000000, 'INVALID_QUOTE', 'Khoản phí không hợp lệ.');
+    total += item.amount;
+} return total; }
+export function distanceKm(a, b, c, d) { const rad = Math.PI / 180; const h = Math.sin((c - a) * rad / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin((d - b) * rad / 2) ** 2; return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h))); }

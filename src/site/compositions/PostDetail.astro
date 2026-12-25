@@ -1,0 +1,147 @@
+---
+import { canonicalInternalHref } from "@site/config/url-policy";
+import type { HTMLAttributes } from "astro/types";
+import type { MediaValue, PortableTextBlock } from "emdash";
+import {
+	PostMeta,
+	type PostCardDataProps,
+	type PostMetaAuthor,
+	type PostPublishedValue,
+} from "@components/post";
+import { InsideHero } from "@components/page";
+import { Prose } from "@components/content";
+import { termHref } from "@site/config/url-policy";
+import { resolveSiteLocale } from "@site/config/locale";
+
+interface Props {
+	title: string;
+	excerpt?: string | null;
+	titleEdit?: HTMLAttributes<"h1">;
+	summaryEdit?: HTMLAttributes<"p">;
+	featuredImage?: MediaValue | string | null;
+	backgroundImage?: MediaValue | null;
+	technicalIntro?: string | null;
+	featuredImageEdit?: HTMLAttributes<"div">;
+	content?: PortableTextBlock[];
+	contentEdit?: HTMLAttributes<"div">;
+	contentId: string;
+	breadcrumbs?: readonly { label: string; href: string }[];
+	authors?: readonly PostMetaAuthor[];
+	published?: PostPublishedValue;
+	readingTime?: number;
+	categories?: readonly { label: string; href: string }[];
+	tags?: readonly { label: string; href: string }[];
+	relatedPosts?: readonly PostCardDataProps[];
+	labels: Record<string, string>;
+}
+
+const {
+	title,
+	excerpt,
+	featuredImage,
+	backgroundImage,
+	technicalIntro,
+	content = [],
+	contentEdit = {},
+	breadcrumbs = [],
+	published,
+	readingTime,
+	categories = [],
+	tags = [],
+	relatedPosts = [],
+	labels,
+} = Astro.props;
+
+const isTechnicalQa = categories.some((category) =>
+	category.href.includes("hoi-dap-ky-thuat"),
+);
+---
+
+<InsideHero
+	{title}
+	description={
+		isTechnicalQa
+			? technicalIntro
+			: excerpt
+	}
+	{backgroundImage}
+	image={typeof featuredImage === "object" ? featuredImage : undefined}
+	kind={isTechnicalQa ? "technical-qa-detail" : "article-detail"}
+	breadcrumbs={[...breadcrumbs]}
+/>
+
+<section
+	class:list={[
+		"section",
+		isTechnicalQa && "vq-technical-qa-detail",
+		!isTechnicalQa && "vq-article-detail",
+	]}
+>
+	<div class="container content-layout vq-align-start">
+		<article class="content-body">
+			{isTechnicalQa ? (
+				<div class="vq-qa-meta" aria-label="Thông tin bài viết">
+					<span class="vq-qa-meta__rule" aria-hidden="true"></span>
+					<span class="vq-qa-meta__label">Tư vấn kỹ thuật</span>
+					{published && (
+						<>
+							<span class="vq-qa-meta__separator" aria-hidden="true">·</span>
+							<time datetime={published.datetime}>{published.datetime.slice(0, 10)}</time>
+						</>
+					)}
+				</div>
+			) : (
+				<PostMeta
+					fields={["categories", "published", "readingTime"]}
+					{categories}
+					{published}
+					{readingTime}
+					variant="compact"
+					showLabels={false}
+					readingTimeUnit={labels.readingTimeUnit}
+					class="vq-article-meta"
+				/>
+			)}
+			{isTechnicalQa && (
+				<div class="vq-qa-notices" aria-label="Lưu ý kỹ thuật">
+					<p class="vq-qa-notice vq-qa-notice--primary">
+						<span class="vq-qa-notice__icon" aria-hidden="true">i</span>
+						<span>
+							Thông tin trong bài mang tính tham khảo theo từng tình huống. Nếu xe có dấu hiệu ảnh hưởng đến an toàn vận hành, hãy liên hệ kỹ thuật viên để kiểm tra thực tế.
+						</span>
+					</p>
+					<p class="vq-qa-notice">
+						Thông tin kỹ thuật dùng để tham khảo theo từng dòng xe và đời xe; cần kiểm tra thực tế trước khi sửa chữa hoặc thay thế.
+					</p>
+				</div>
+			)}
+			{isTechnicalQa && <h2 class="vq-qa-section-title">Câu hỏi của khách hàng</h2>}
+			<Prose mapHref={(href) => canonicalInternalHref(href, Astro.url.origin)} {content} {...contentEdit}/>
+			<div class="vq-pager">
+				{[...categories, ...tags].map((item) => (
+					<a href={item.href} class="text-link">{item.label}</a>
+				))}
+			</div>
+		</article>
+		<aside class="sidebar">
+			<div class="sidebar-box sidebar-box--cta">
+				<h3>Cần hỗ trợ về chiếc xe?</h3>
+				<p>Gửi yêu cầu để được liên hệ tư vấn kỹ thuật và đặt lịch.</p>
+				<a class="button button-primary" href="/dat-lich-bao-duong-sua-chua">
+					Đặt lịch kiểm tra <span aria-hidden="true">↗</span>
+				</a>
+			</div>
+			{relatedPosts.length > 0 && (
+				<div class="sidebar-box">
+					<h3>{isTechnicalQa ? "Câu hỏi liên quan" : labels.latestPosts}</h3>
+					{relatedPosts.map((item) => <a href={item.href}>{item.title}</a>)}
+					{isTechnicalQa && (
+						<a class="text-link" href={termHref("category", { slug: "hoi-dap-ky-thuat" }, resolveSiteLocale(Astro.currentLocale))}>
+							Xem thư viện hỏi đáp <span aria-hidden="true">↗</span>
+						</a>
+					)}
+				</div>
+			)}
+		</aside>
+	</div>
+</section>

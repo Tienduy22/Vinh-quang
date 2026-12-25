@@ -1,0 +1,71 @@
+---
+import {isRequired, type RequestFormField} from "../../lib/service-request/form-policy";
+interface Props {turnstileSiteKey?:string;securityValid?:boolean;fields?:RequestFormField[];closedDates?:readonly string[];booking?:boolean;question?:boolean;heading?:{title?:string|null;description?:string|null;eyebrow?:string|null};}
+const {fields=[],booking=false,question=false,heading,turnstileSiteKey,securityValid=true,closedDates=[]}=Astro.props;
+const names=["hang_xe","dong_xe","dich_vu","ngay_hen","noi_dung"];
+const groups=booking?[fields.filter(f=>names.includes(f.name||"")),fields.filter(f=>!names.includes(f.name||""))]:[fields];
+const labels=booking?["Xe và dịch vụ","Thông tin liên hệ","Kiểm tra thông tin"]:["Thông tin liên hệ","Kiểm tra thông tin"];
+
+---
+<form class="form-panel vq-booking" data-vq-form data-closed-dates={closedDates.join(",")} data-booking={String(booking)} data-question={String(question)} data-security-valid={String(securityValid)} method="post" action="/api/service-request" novalidate>
+ {!securityValid&&<p role="alert">Hệ thống xác minh chưa sẵn sàng. Vui lòng liên hệ trực tiếp.</p>}
+ <p class="form-note">Xưởng sẽ liên hệ lại để xác nhận yêu cầu. Đặt lịch trực tuyến chưa đồng nghĩa với lịch hẹn đã được xác nhận.</p>
+ <div class="vq-honeypot" aria-hidden="true"><label for="vq-website">Website</label><input id="vq-website" name="website" tabindex="-1" autocomplete="off"/></div>
+ {heading&&<div class="vq-booking-heading">{heading.eyebrow&&<span class="eyebrow">{heading.eyebrow}</span>}{heading.title&&<h2>{heading.title}</h2>}{heading.description&&<p>{heading.description}</p>}</div>}
+ <slot name="intro"/>
+ {booking&&<ol class="vq-steps" aria-label="Các bước đặt lịch">{labels.map((label,i)=><li class:list={["vq-step",i===0&&"is-current"]} data-progress-step={i} aria-current={i===0?"step":undefined}><b>{i+1}</b><em>{label}</em></li>)}</ol>}
+ <p class="vq-progress-label" data-form-progress aria-live="polite">Bước 1 / {labels.length}</p>
+ {groups.map((group,i)=><fieldset class="vq-wizard-page" data-form-step={i} hidden={i>0}><legend tabindex="-1">{labels[i]}</legend><div class="vq-form-fields">{group.map((f,j)=>{const required=isRequired(f,booking?"booking":question?"question":"contact");const id=`vq-${i}-${j}`;const fieldType=f.field_type;const type: "date"|"tel"|"email"|"number"|"text"=fieldType==="date"||fieldType==="tel"||fieldType==="email"||fieldType==="number"?fieldType:"text";return <div class="vq-form-field"><label for={id}>{f.label?.replace(/\s*\*\s*$/,"")}{required&&<span class="vq-required" aria-hidden="true"> *</span>}</label>{f.field_type==="select"?<select id={id} name={f.name} required={required}>{(f.options||"").split("|").map((o,n)=><option value={n===0&&/^(chọn|vui lòng chọn)/i.test(o.trim())?"":o.trim()}>{o.trim()}</option>)}</select>:f.field_type==="textarea"?<textarea id={id} name={f.name} rows={4} required={required}/>:<input id={id} name={f.name} type={type} required={required} autocomplete={f.name==="ten"?"name":type==="tel"?"tel":type==="email"?"email":undefined} inputmode={type==="tel"?"tel":undefined} maxlength={f.name==="ten"?100:type==="tel"?24:undefined}/>}</div>;})}</div><div class="vq-form-actions">{i>0&&<button class="button button-outline" type="button" data-back>Quay lại</button>}{i<groups.length-1?<button class="button button-primary" type="button" data-next>Tiếp tục</button>:<button class="button button-primary" type="button" data-review>Xem lại thông tin</button>}</div></fieldset>)}
+ {turnstileSiteKey&&<div class="cf-turnstile" data-sitekey={turnstileSiteKey}></div>}
+ <section data-form-review hidden aria-live="polite"><h3 tabindex="-1">Kiểm tra thông tin</h3><div data-summary class="vq-summary-groups"></div><p>Kiểm tra thông tin trước khi gửi. Thông tin được sử dụng để xưởng liên hệ và xử lý yêu cầu của bạn.</p><div class="vq-form-actions"><button class="button button-outline" type="button" data-edit>Chỉnh sửa</button><button class="button button-primary" type="button" data-send>Gửi yêu cầu</button></div><p class="vq-form-status" data-form-status role="status" aria-live="polite"></p></section>
+ {turnstileSiteKey&&<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+ <noscript><p>Vui lòng bật JavaScript để sử dụng biểu mẫu hoặc liên hệ trực tiếp.</p></noscript>
+</form>
+<script>
+ import {bookingDateError, configuredClosedDates} from "../../lib/service-request/form-policy";
+ type Field=HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
+ const fields=(root:object)=>Array.from((root as {querySelectorAll:(selector:string)=>NodeListOf<Element>}).querySelectorAll("input,select,textarea")) as unknown as Field[];
+ for(const form of document.querySelectorAll<HTMLFormElement>("[data-vq-form]")){
+  const steps=Array.from(form.querySelectorAll<HTMLFieldSetElement>("[data-form-step]"));let current=0;
+  const review=form.querySelector<HTMLElement>("[data-form-review]");const progress=form.querySelector("[data-form-progress]");let requestId=crypto.randomUUID(),lastAttemptPayload="",sending=false,sent=false;
+  const total=steps.length+1;
+  // ISO date in the local calendar for Vietnam, not UTC midnight.
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  form.querySelectorAll<HTMLInputElement>('input[type="date"]').forEach(x=>x.min=today);
+  function update(i:number){if(progress)progress.textContent=`Bước ${i+1} / ${total}`;form.querySelectorAll<HTMLElement>("[data-progress-step]").forEach((x,j)=>{x.classList.toggle("is-current",j===i);x.classList.toggle("is-complete",j<i);if(j===i)x.setAttribute("aria-current","step");else x.removeAttribute("aria-current");});}
+  function show(i:number,focus=true){current=i;steps.forEach((s,j)=>s.hidden=i!==j);if(review)review.hidden=true;update(i);if(focus)steps[i]?.querySelector<HTMLElement>("legend")?.focus({preventScroll:true});}
+  function validate(f:Field){f.setCustomValidity("");const v=f.value.trim();if(f.required&&!v)f.setCustomValidity("Vui lòng nhập thông tin bắt buộc.");else if(f.name==="ten"&&v&&(!/\p{L}/u.test(v)||/[0-9]/.test(v)||v.length<2))f.setCustomValidity("Vui lòng nhập họ và tên hợp lệ.");else if(f.name==="dien_thoai"&&v&&!/^(?:0\d{9}|\+84\d{9}|84\d{9})$/.test(v.replace(/[\s.()-]/g,"")))f.setCustomValidity("Vui lòng nhập số điện thoại Việt Nam hợp lệ (10 số hoặc +84).");else if(f instanceof HTMLInputElement&&f.type==="date"&&v&&form.dataset.booking==="true")f.setCustomValidity(bookingDateError(v,today,configuredClosedDates(form.dataset.closedDates))||"");return f.reportValidity();}
+  function valid(){return fields(steps[current]).every(validate);}
+  fields(form).forEach(f=>{f.addEventListener("input",()=>f.setCustomValidity(""));f.addEventListener("change",()=>f.setCustomValidity(""));});
+  function showReview(){if(!valid()||!review)return;const container=form.querySelector("[data-summary]");if(!container)return;container.replaceChildren();
+   for(const step of steps){const group=document.createElement("div"),h=document.createElement("h4"),dl=document.createElement("dl");h.textContent=step.querySelector("legend")?.textContent||"Thông tin";group.appendChild(h);group.appendChild(dl);
+    for(const f of fields(step)){const label=f.labels?.[0]?.textContent?.replace(/\s*\*\s*$/,"")||f.name;let value=f.value.trim();if(f instanceof HTMLInputElement&&f.type==="date"&&value)value=value.split("-").reverse().join("/");const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=value||"—";dl.appendChild(dt);dl.appendChild(dd);}
+    container.appendChild(group);}
+   steps.forEach(s=>s.hidden=true);review.hidden=false;update(total-1);review.querySelector<HTMLElement>("h3")?.focus({preventScroll:true});}
+  form.addEventListener("submit",e=>{e.preventDefault();if(review&&!review.hidden){void send();return;}if(current<steps.length-1){if(valid())show(current+1);}else showReview();});
+  form.querySelectorAll("[data-next]").forEach(x=>x.addEventListener("click",()=>{if(valid())show(current+1);}));form.querySelectorAll("[data-back]").forEach(x=>x.addEventListener("click",()=>show(current-1)));form.querySelector("[data-edit]")?.addEventListener("click",()=>show(0));form.querySelector("[data-review]")?.addEventListener("click",showReview);
+  const sendButton=form.querySelector<HTMLButtonElement>("[data-send]"),editButton=form.querySelector<HTMLButtonElement>("[data-edit]"),status=form.querySelector<HTMLElement>("[data-form-status]");
+  async function send(){
+   if(sending||sent||!sendButton)return;
+   if(form.dataset.securityValid!=="true"){if(status){status.dataset.state="error";status.textContent="Hệ thống xác minh chưa sẵn sàng. Vui lòng gọi trực tiếp.";}return;}
+   if(form.querySelector(".cf-turnstile")&&!form.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value){if(status){status.dataset.state="error";status.textContent="Vui lòng hoàn tất xác minh chống spam.";}return;}
+   sending=true;sendButton.disabled=true;if(editButton)editButton.disabled=true;sendButton.textContent="Đang gửi…";
+   if(status){status.textContent="Đang gửi yêu cầu tới xưởng…";status.dataset.state="pending";}
+   const data=Object.fromEntries(steps.flatMap(step=>fields(step).map(f=>[f.name,f.value.trim()])));
+   const kind=form.dataset.booking==="true"?"booking":form.dataset.question==="true"?"question":"contact";
+   const identity=JSON.stringify({kind,fields:data});
+   if(lastAttemptPayload&&lastAttemptPayload!==identity)requestId=crypto.randomUUID();
+   lastAttemptPayload=identity;
+   const resetTurnstile=()=>{(window as typeof window & {turnstile?:{reset:()=>void}}).turnstile?.reset();};
+   try{
+    const response=await fetch(form.action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,id:requestId,website:form.querySelector<HTMLInputElement>("[name=website]")?.value||"",fields:data,turnstileToken:form.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value||""}),signal:AbortSignal.timeout(15000)});
+    const result=await response.json().catch(()=>null) as {ok?:boolean;id?:string;message?:string}|null;if(!response.ok||!result?.ok||typeof result.id!=="string"){if(response.status===409)requestId=crypto.randomUUID();if(status){status.dataset.state="error";status.textContent=typeof result?.message==="string"?result.message:"Không thể gửi yêu cầu. Vui lòng thử lại hoặc gọi trực tiếp.";}sendButton.textContent="Gửi lại yêu cầu";resetTurnstile();return;}
+    sent=true;sendButton.textContent="Đã gửi yêu cầu";if(status){status.dataset.state="success";status.textContent=`Đã tiếp nhận yêu cầu. Mã yêu cầu: ${result.id}. Xưởng sẽ liên hệ để xác nhận, vui lòng lưu mã này.`;}
+   }catch(error){if(status){status.dataset.state="error";status.textContent="Không thể gửi yêu cầu. Vui lòng thử lại hoặc gọi trực tiếp.";}sendButton.textContent="Gửi lại yêu cầu";resetTurnstile();}
+   finally{sending=false;if(!sent){sendButton.disabled=false;if(editButton)editButton.disabled=false;}}
+  }
+  sendButton?.addEventListener("click",()=>void send());
+  editButton?.addEventListener("click",()=>{if(status){status.textContent="";delete status.dataset.state;}if(sendButton)sendButton.textContent="Gửi yêu cầu";});
+ }
+</script>
+

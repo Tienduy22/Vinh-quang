@@ -1,0 +1,325 @@
+diff --git a/docs/rescue/IMPLEMENTATION-REPORT.md b/docs/rescue/IMPLEMENTATION-REPORT.md
+index f57d5a5..66ca9bc 100644
+--- a/docs/rescue/IMPLEMENTATION-REPORT.md
++++ b/docs/rescue/IMPLEMENTATION-REPORT.md
+@@ -1,3 +1,5 @@
++> Báo cáo lịch sử v0.3.0 trước bản vá Modular Monolith. Hướng dẫn triển khai hiện hành: SETUP.md.
++
+ # Smart Rescue v0.3.0 – báo cáo nâng cấp source
+ 
+ Nền: VinhQuang-SmartRescue-source-v0.2.0.zip. Không deploy, không push, không truy cập DB từ xa.
+diff --git a/docs/rescue/SETUP.md b/docs/rescue/SETUP.md
+index 8b224f3..d894650 100644
+--- a/docs/rescue/SETUP.md
++++ b/docs/rescue/SETUP.md
+@@ -1,10 +1,10 @@
+ # Smart Rescue — cấu hình và nghiệm thu
+ 
+-Bản tích hợp dành cho source Vinh Quang Motors hiện tại (Astro/EmDash/Cloudflare). Không deploy tự động. Smart Rescue mặc định tắt để website tiếp tục sử dụng nút hotline cũ. Dữ liệu cứu hộ không ghi vào DB CMS hoặc CHATBOT_DB.
++Bản tích hợp dành cho source Vinh Quang Motors hiện tại (Astro/EmDash/Cloudflare). Không deploy tự động. Smart Rescue mặc định tắt để website tiếp tục sử dụng nút hotline cũ. Smart Rescue dùng chung binding `DB` với CMS, nhưng chỉ đọc/ghi bảng `rescue_*`. `CHATBOT_DB` và `RESCUE_MEDIA` vẫn tách riêng.
+ 
+ ## 1. Cài dependency và kiểm tra source
+ 
+-Sử dụng đúng Node/pnpm theo repository. Gói `maplibre-gl@5.6.0` mới được khai báo trong `package.json`; do môi trường bàn giao không truy cập được registry npm nên **pnpm-lock.yaml gốc chưa được tái tạo**. Lần đầu cài:
++Sử dụng đúng Node/pnpm theo repository. Lockfile giữ nguyên từ bản v0.3.0 Lockfile Fixed. Cài đặt:
+ 
+ ```powershell
+ pnpm install --frozen-lockfile
+@@ -15,36 +15,43 @@ pnpm run build
+ 
+ Lockfile đã được đồng bộ với package.json và bao gồm MapLibre GL 5.6.0. Giữ nguyên lockfile khi cài đặt; chỉ cập nhật khi chủ động thay đổi dependency. Các lệnh test riêng dùng Node SQLite; cần Node >=22.13 hỗ trợ `node:sqlite`. Không phải test Cloudflare D1 thực tế.
+ 
+-## 2. Chuẩn bị staging riêng
++## 2. Dùng chung D1 của website (Modular Monolith)
+ 
+-Dùng môi trường staging đã được cấu hình đúng theo `scripts/check-staging-config.mjs`. Không sao chép ID database, bucket hoặc secrets production vào staging. Cần giữ các binding CMS/chatbot hiện có của staging.
+-
+-Tạo D1 và R2 riêng trong tài khoản Cloudflare bằng dashboard hoặc CLI (chỉ chạy nếu bạn muốn tạo tài nguyên mới):
++Không tạo D1 mới. Giữ nguyên binding `DB`, `CHATBOT_DB`, `MEDIA` hiện có. Chỉ tạo R2 private cho ảnh cứu hộ nếu chưa có. Ví dụ production:
+ 
+ ```powershell
+-pnpm exec wrangler d1 create vinhquang-rescue-staging
+-pnpm exec wrangler r2 bucket create vinhquang-rescue-media-staging
++pnpm exec wrangler r2 bucket create vinhquang-rescue-media
++pnpm rescue:configure --config wrangler.jsonc --bucket vinhquang-rescue-media --bootstrap-admin-id '<ID_USER_EMDASH>' --hotline '<HOTLINE>'
+ ```
+ 
+-R2 **phải private**: không bật r2.dev public URL hoặc public custom domain. Chạy script cấu hình cục bộ (không deploy, không gọi Cloudflare):
++Script chỉ sửa config cục bộ, giữ nguyên DB hiện có, thêm `RESCUE_MEDIA` và cron riêng một phút. Không bật public URL/custom domain cho R2 cứu hộ. Không cần truyền database ID/name. Không tự deploy.
++
++Migration 0001–0005 của website giữ nguyên. Bảy migration cứu hộ cũ được chuyển nguyên nội dung vào `migrations/0006-vq-rescue-*` đến `0012-vq-rescue-*`, dùng chung lịch sử migration của `DB`. Không chạy chúng trên `CHATBOT_DB`. Các alias `rescue:migrate:local/remote` nay áp dụng **toàn bộ migration chưa chạy của DB**, giống `migrate:local/production`.
+ 
+ ```powershell
+-pnpm rescue:configure --config wrangler.staging.jsonc --database-id '<UUID_D1_THUC_TE>' --database-name 'vinhquang-rescue-staging' --bucket 'vinhquang-rescue-media-staging' --bootstrap-admin-id '<ID_USER_EMDASH_THUC_TE>' --hotline '<HOTLINE_DA_XAC_MINH>'
++pnpm exec wrangler d1 migrations list DB --config wrangler.jsonc --local
++pnpm migrate:local
++# Chỉ chạy khi muốn thay đổi database production thực tế, sau backup:
++pnpm exec wrangler d1 migrations list DB --config wrangler.jsonc --remote
++pnpm migrate:production
+ ```
+ 
+-Script chỉ sửa config cục bộ mà bạn chỉ định, bổ sung binding `RESCUE_DB`, `RESCUE_MEDIA`, thư mục migration và cron `* * * * *`. Chưa bật tính năng nếu không có `--enable`. Cron cũ `*/5 * * * *` vẫn dành cho EmDash/chatbot/notification cũ.
+-
+-Áp dụng migration trên staging (chọn local hoặc remote theo môi trường đã chuẩn bị):
++Staging: dùng `wrangler.staging.jsonc` với DB, R2, secret riêng của staging; không dùng tài nguyên production. Tạo bucket private staging nếu chưa có, rồi:
+ 
+ ```powershell
+-pnpm exec wrangler d1 migrations apply RESCUE_DB --config wrangler.staging.jsonc --local
+-# Khi thực sự muốn cập nhật DB staging đã được xác minh:
+-pnpm exec wrangler d1 migrations apply RESCUE_DB --config wrangler.staging.jsonc --remote
++pnpm rescue:configure --config wrangler.staging.jsonc --bucket vinhquang-rescue-media-staging --bootstrap-admin-id '<ID_USER_EMDASH>' --hotline '<HOTLINE>'
++pnpm exec wrangler d1 migrations apply DB --config wrangler.staging.jsonc --local
++# Hoặc pnpm migrate:staging khi chủ động cập nhật D1 staging remote
+ ```
+ 
+-Không chạy migration với `DB` hoặc `CHATBOT_DB`. Không chạy dev theo cấu hình có `remote:true` trỏ production nếu mục tiêu là kiểm thử cô lập.
++Lưu ý `wrangler.jsonc` gốc có DB remote:true; trước `pnpm dev` nếu cần local hoàn toàn, dùng cấu hình local/staging riêng với remote:false cho DB, chatbot, R2 và các tài nguyên khác. Không chạy dev trực tiếp vào production ngoài ý muốn.
++
++### Nếu đã tạo RESCUE_DB cũ
++
++Để tránh chuyển nhầm dữ liệu, API/cron cứu hộ từ bản vá này sẽ không hoạt động khi config vẫn còn binding `RESCUE_DB` cũ. Cần hoàn tất bước dưới đây trước khi bật.
+ 
+-**Nâng cấp từ v0.2.0:** sao lưu RESCUE_DB, áp dụng migration 0007_completion.sql bằng lệnh migrations apply trên đúng binding. Không chạy lại migration thủ công đã được ghi nhận. Migration 0007 giữ nguyên 23 bảng nghiệp vụ và bổ sung cột, index, trigger.
++- Nếu chưa có dữ liệu nghiệp vụ: xác nhận không có yêu cầu, đội, tài khoản cứu hộ hoặc cấu hình cần giữ. Sao lưu DB cũ; áp dụng migration vào DB chính. Sau khi xác nhận có thể bỏ binding cũ, chạy configure với `--legacy-db-migrated` (đây là xác nhận của người vận hành, không tự sao chép dữ liệu).
++- Nếu có dữ liệu: không bật bản mới trước khi chuyển dữ liệu. Tạm tắt tiếp nhận và dừng mọi ghi/cron của bản cũ; backup cả hai DB, giữ nguyên R2 private và RESCUE_SECRET. Áp dụng migration mới trên DB đích; dùng quy trình chuyển dữ liệu riêng đã kiểm thử ở staging, chỉ chuyển các bảng rescue_*, giữ nguyên ID/token hash/quan hệ, không nhập đè CMS/chatbot hoặc lịch sử migration. Trigger nghiệp vụ phải được kiểm soát trong quá trình nhập để tránh phát sinh thông báo/audit trùng. Xác minh số dòng, FK, trạng thái, ảnh và link theo dõi trước khi chuyển binding. Bản vá này **không tự động chuyển dữ liệu đang tồn tại**, không xóa DB cũ. Chỉ dùng `--legacy-db-migrated` sau khi xác minh. Nếu bảng rescue_* đã tồn tại trong DB đích, dừng và đối chiếu lịch sử migration trước khi chạy apply; không chạy lại DDL bằng tay.
+ 
+ ## 3. Worker secrets và vars
+ 
+diff --git a/migrations/rescue/0001_rescue.sql b/migrations/0006-vq-rescue-rescue.sql
+similarity index 100%
+rename from migrations/rescue/0001_rescue.sql
+rename to migrations/0006-vq-rescue-rescue.sql
+diff --git a/migrations/rescue/0002_operations.sql b/migrations/0007-vq-rescue-operations.sql
+similarity index 100%
+rename from migrations/rescue/0002_operations.sql
+rename to migrations/0007-vq-rescue-operations.sql
+diff --git a/migrations/rescue/0003_guards.sql b/migrations/0008-vq-rescue-guards.sql
+similarity index 100%
+rename from migrations/rescue/0003_guards.sql
+rename to migrations/0008-vq-rescue-guards.sql
+diff --git a/migrations/rescue/0004_permissions.sql b/migrations/0009-vq-rescue-permissions.sql
+similarity index 100%
+rename from migrations/rescue/0004_permissions.sql
+rename to migrations/0009-vq-rescue-permissions.sql
+diff --git a/migrations/rescue/0005_presence.sql b/migrations/0010-vq-rescue-presence.sql
+similarity index 100%
+rename from migrations/rescue/0005_presence.sql
+rename to migrations/0010-vq-rescue-presence.sql
+diff --git a/migrations/rescue/0006_audit_notifications.sql b/migrations/0011-vq-rescue-audit_notifications.sql
+similarity index 100%
+rename from migrations/rescue/0006_audit_notifications.sql
+rename to migrations/0011-vq-rescue-audit_notifications.sql
+diff --git a/migrations/rescue/0007_completion.sql b/migrations/0012-vq-rescue-completion.sql
+similarity index 100%
+rename from migrations/rescue/0007_completion.sql
+rename to migrations/0012-vq-rescue-completion.sql
+diff --git a/package.json b/package.json
+index dbcceca..6697c28 100644
+--- a/package.json
++++ b/package.json
+@@ -51,8 +51,8 @@
+     "rescue:test": "node --test tests/rescue/*.test.mjs",
+     "rescue:configure": "node scripts/configure-rescue.mjs",
+     "rescue:vapid": "node scripts/rescue-vapid.mjs",
+-    "rescue:migrate:local": "wrangler d1 migrations apply RESCUE_DB --local",
+-    "rescue:migrate:remote": "wrangler d1 migrations apply RESCUE_DB --remote"
++    "rescue:migrate:local": "wrangler d1 migrations apply DB --config wrangler.jsonc --local",
++    "rescue:migrate:remote": "wrangler d1 migrations apply DB --config wrangler.jsonc --remote"
+   },
+   "dependencies": {
+     "@astrojs/cloudflare": "^14.3.1",
+diff --git a/scripts/configure-rescue.mjs b/scripts/configure-rescue.mjs
+index 46dc844..e5d39ca 100644
+--- a/scripts/configure-rescue.mjs
++++ b/scripts/configure-rescue.mjs
+@@ -2,36 +2,38 @@
+ import { readFile, writeFile } from 'node:fs/promises';
+ import { parseArgs } from 'node:util';
+ import ts from 'typescript';
+-const { values } = parseArgs({ options: { config: { type: 'string' }, 'database-id': { type: 'string' }, 'database-name': { type: 'string' }, bucket: { type: 'string' }, hotline: { type: 'string' }, enable: { type: 'boolean', default: false }, disable: { type: 'boolean', default: false }, 'bootstrap-admin-id': { type: 'string' } }, strict: true });
++const { values } = parseArgs({ options: { config: { type: 'string' }, bucket: { type: 'string' }, hotline: { type: 'string' }, enable: { type: 'boolean', default: false }, disable: { type: 'boolean', default: false }, 'bootstrap-admin-id': { type: 'string' }, 'legacy-db-migrated': { type: 'boolean', default: false } }, strict: true });
+ const file = values.config;
+-if (!file || !['wrangler.jsonc', 'wrangler.staging.jsonc'].includes(file))
+-    throw new Error('Chỉ định --config wrangler.jsonc hoặc wrangler.staging.jsonc (file thực tế).');
+-const source = await readFile(file, 'utf8');
+-const parsed = ts.parseConfigFileTextToJson(file, source);
+-if (parsed.error)
+-    throw new Error('Config JSONC không hợp lệ.');
+-const c = parsed.config;
++if (!file || !['wrangler.jsonc', 'wrangler.staging.jsonc'].includes(file)) throw new Error('Chỉ định --config wrangler.jsonc hoặc wrangler.staging.jsonc (file thực tế).');
++if (values.enable && values.disable) throw new Error('Không dùng --enable cùng --disable.');
++const readConfig = async name => {
++  const parsed = ts.parseConfigFileTextToJson(name, await readFile(name, 'utf8'));
++  if (parsed.error) throw new Error('Config JSONC không hợp lệ: ' + name);
++  return parsed.config;
++};
++const c = await readConfig(file);
++const save = () => writeFile(file, JSON.stringify(c, null, 2) + '\n');
+ if (values.disable) {
+-    c.vars = { ...c.vars, RESCUE_ENABLED: 'false' };
+-    await writeFile(file, JSON.stringify(c, null, 2) + '\n');
+-    console.log('Smart Rescue disabled locally. No deploy performed.');
+-    process.exit(0);
++  c.vars = { ...c.vars, RESCUE_ENABLED: 'false' };
++  await save();
++  console.log('Smart Rescue disabled locally. No deploy performed.');
++  process.exit(0);
+ }
+-const id = values['database-id'], name = values['database-name'], bucket = values.bucket;
+-if (!id || !(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) || !name || !bucket)
+-    throw new Error('Cần --database-id UUID thực, --database-name và --bucket của riêng Smart Rescue.');
+-if (c.d1_databases?.some(x => x.binding !== 'RESCUE_DB' && x.database_id === id) || c.r2_buckets?.some(x => x.binding !== 'RESCUE_MEDIA' && x.bucket_name === bucket))
+-    throw new Error('Không được dùng lại DB hoặc bucket của website/chatbot.');
++const db = c.d1_databases?.find(x => x.binding === 'DB');
++const legacy = c.d1_databases?.find(x => x.binding === 'RESCUE_DB');
++const bucket = values.bucket || c.r2_buckets?.find(x => x.binding === 'RESCUE_MEDIA')?.bucket_name;
++if (!db || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(db.database_id || '') || !db.database_name || !['./migrations','migrations'].includes(db.migrations_dir)) throw new Error('Cần binding DB hiện có với UUID hợp lệ và migrations_dir ./migrations.');
++if (legacy && legacy.database_id !== db.database_id && !values['legacy-db-migrated']) throw new Error('Phát hiện RESCUE_DB cũ. Tạm dừng, sao lưu và xác minh chuyển dữ liệu trước khi dùng --legacy-db-migrated. Xem docs/rescue/SETUP.md.');
++if (!bucket || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) throw new Error('Cần --bucket R2 private của Smart Rescue.');
++if (c.r2_buckets?.some(x => x.binding !== 'RESCUE_MEDIA' && x.bucket_name === bucket)) throw new Error('Không dùng chung bucket ảnh website/chatbot.');
+ if (file.includes('staging')) {
+-    const p = ts.parseConfigFileTextToJson('wrangler.jsonc', await readFile('wrangler.jsonc', 'utf8')).config;
+-    if (p.d1_databases?.some(x => x.database_id === id) || p.r2_buckets?.some(x => x.bucket_name === bucket))
+-        throw new Error('Không dùng tài nguyên production cho staging.');
++  const p = await readConfig('wrangler.jsonc');
++  if (p.d1_databases?.some(x => x.database_id === db.database_id) || p.r2_buckets?.some(x => x.bucket_name === bucket) || db.remote !== false) throw new Error('Không dùng tài nguyên production hoặc DB remote:true cho staging.');
+ }
+-if (values.hotline && !/^[+0-9][0-9 .()-]{7,23}$/.test(values.hotline))
+-    throw new Error('Hotline không hợp lệ.');
+-c.d1_databases = [...(c.d1_databases || []).filter(x => x.binding !== 'RESCUE_DB'), { binding: 'RESCUE_DB', database_name: name, database_id: id, remote: !file.includes('staging'), migrations_dir: './migrations/rescue' }];
++if (values.hotline && !/^[+0-9][0-9 .()-]{7,23}$/.test(values.hotline)) throw new Error('Hotline không hợp lệ.');
++c.d1_databases = c.d1_databases.filter(x => x.binding !== 'RESCUE_DB');
+ c.r2_buckets = [...(c.r2_buckets || []).filter(x => x.binding !== 'RESCUE_MEDIA'), { binding: 'RESCUE_MEDIA', bucket_name: bucket, remote: !file.includes('staging') }];
+ c.vars = { ...c.vars, RESCUE_ENABLED: values.enable ? 'true' : 'false', ...(values.hotline ? { RESCUE_HOTLINE: values.hotline } : {}), ...(values['bootstrap-admin-id'] ? { RESCUE_BOOTSTRAP_ADMIN_ID: values['bootstrap-admin-id'] } : {}) };
+ c.triggers = { ...c.triggers, crons: [...new Set([...(c.triggers?.crons || []), '* * * * *'])] };
+-await writeFile(file, JSON.stringify(c, null, 2) + '\n');
+-console.log('Updated local config only. Run migrations and configure secrets before enabling/deploying.');
++await save();
++console.log('Updated local config only: existing DB + private RESCUE_MEDIA. Run DB migrations and configure secrets before enabling/deploying.');
+diff --git a/src/lib/rescue/http.mjs b/src/lib/rescue/http.mjs
+index d9a87df..4bf9fe7 100644
+--- a/src/lib/rescue/http.mjs
++++ b/src/lib/rescue/http.mjs
+@@ -77,9 +77,9 @@ export async function handleRescue(context, env, staff = false) {
+     const { request, url, params, locals } = context;
+     const path = (params.path || '').split('/').filter(Boolean);
+     const method = request.method;
+-    const db = env.RESCUE_DB;
++    const db = env.DB;
+     try {
+-        check(env.RESCUE_ENABLED === 'true' && db && typeof env.RESCUE_SECRET === 'string' && env.RESCUE_SECRET.length >= 32, 'UNAVAILABLE', 'Cứu hộ trực tuyến chưa khả dụng. Vui lòng gọi hotline.', 503);
++        check(env.RESCUE_ENABLED === 'true' && db && !env.RESCUE_DB && typeof env.RESCUE_SECRET === 'string' && env.RESCUE_SECRET.length >= 32, 'UNAVAILABLE', 'Cứu hộ trực tuyến chưa khả dụng. Vui lòng gọi hotline.', 503);
+         if (method !== 'GET') {
+             check(request.headers.get('origin') === url.origin && request.headers.get('x-vq-rescue') === '1', 'FORBIDDEN', 'Yêu cầu không hợp lệ.', 403);
+         }
+diff --git a/src/lib/rescue/maintenance.mjs b/src/lib/rescue/maintenance.mjs
+index eb80acf..70e3bdb 100644
+--- a/src/lib/rescue/maintenance.mjs
++++ b/src/lib/rescue/maintenance.mjs
+@@ -4,9 +4,9 @@ const MIN = 60000, DAY = 86400000;
+ export async function readSettings(db) { const rows = (await db.prepare('SELECT key,value FROM rescue_settings').all()).results; return Object.fromEntries(rows.map(x => [x.key, x.value])); }
+ function integer(value, fallback, min, max) { const n = Number(value); return Number.isInteger(n) && n >= min && n <= max ? n : fallback; }
+ export async function scheduledRescue(env, { cleanup = true } = {}) {
+-    if (env.RESCUE_ENABLED !== 'true' || !env.RESCUE_DB)
++    if (env.RESCUE_ENABLED !== 'true' || !env.DB || env.RESCUE_DB)
+         return;
+-    const db = env.RESCUE_DB, t = Date.now(), config = await readSettings(db);
++    const db = env.DB, t = Date.now(), config = await readSettings(db);
+     const alert = integer(config.alert_minutes, 3, 1, 60) * MIN, repeat = integer(config.repeat_minutes, 5, 1, 60) * MIN;
+     // A unique notification key and conditional claim make overlapping cron invocations safe.
+     const due = (await db.prepare("SELECT id,created_at,last_alert_at FROM rescue_requests WHERE status='new' AND created_at<=? AND (last_alert_at IS NULL OR last_alert_at<=?) ORDER BY created_at LIMIT 100").bind(t - alert, t - repeat).all()).results;
+diff --git a/src/lib/rescue/routing.mjs b/src/lib/rescue/routing.mjs
+index 764784e..7fd86f5 100644
+--- a/src/lib/rescue/routing.mjs
++++ b/src/lib/rescue/routing.mjs
+@@ -1,7 +1,7 @@
+ import { distanceKm, requireCondition as check } from './domain.mjs';
+ export async function mapBudget(db, env) { const configured = Number(env.RESCUE_MAP_DAILY_LIMIT || 1000); const cap = Number.isInteger(configured) && configured >= 1 && configured <= 100000 ? configured : 1000; const day = Math.floor(Date.now() / 86400000); const r = await db.prepare('INSERT INTO rescue_rate_limits(key,count,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count<?').bind('geoapify:' + day, (day + 1) * 86400000, cap).run(); check(r.meta.changes, 'MAP_QUOTA', 'Đã đạt giới hạn tra cứu bản đồ. Vui lòng chọn vị trí thủ công.', 429); }
+-export async function refreshRouting(env, r, a, point) { if (!env.RESCUE_GEOAPIFY_KEY || r.status !== 'en_route')
+-    return; const db = env.RESCUE_DB, t = Date.now(), previous = r.routing_checked_at || 0; const moved = Number.isFinite(r.routing_latitude) && Number.isFinite(r.routing_longitude) ? distanceKm(r.routing_latitude, r.routing_longitude, point.latitude, point.longitude) : Infinity; if (t - previous < 120000 || t - previous < 300000 && moved < 1)
++export async function refreshRouting(env, r, a, point) { if (!env.DB || env.RESCUE_DB || !env.RESCUE_GEOAPIFY_KEY || r.status !== 'en_route')
++    return; const db = env.DB, t = Date.now(), previous = r.routing_checked_at || 0; const moved = Number.isFinite(r.routing_latitude) && Number.isFinite(r.routing_longitude) ? distanceKm(r.routing_latitude, r.routing_longitude, point.latitude, point.longitude) : Infinity; if (t - previous < 120000 || t - previous < 300000 && moved < 1)
+     return; const claim = await db.prepare("UPDATE rescue_requests SET routing_checked_at=?,routing_latitude=?,routing_longitude=? WHERE id=? AND status='en_route' AND COALESCE(routing_checked_at,0)=? AND EXISTS(SELECT 1 FROM rescue_assignments WHERE id=? AND status='active' AND gps_paused_at IS NULL)").bind(t, point.latitude, point.longitude, r.id, previous, a.id).run(); if (!claim.meta.changes)
+     return; try {
+     await mapBudget(db, env);
+diff --git a/src/rescue-env.d.ts b/src/rescue-env.d.ts
+index 1a15a7c..fc3b7fb 100644
+--- a/src/rescue-env.d.ts
++++ b/src/rescue-env.d.ts
+@@ -1,6 +1,5 @@
+-// Optional until the operator provisions dedicated rescue resources.
++// Rescue shares the existing Env.DB; only private media and settings are optional.
+ interface RescueBindings {
+-  RESCUE_DB?: D1Database;
+   RESCUE_MEDIA?: R2Bucket;
+   RESCUE_ENABLED?: string;
+   RESCUE_SECRET?: string;
+diff --git a/tests/rescue/http.test.mjs b/tests/rescue/http.test.mjs
+index fa8e27b..8b0e0d2 100644
+--- a/tests/rescue/http.test.mjs
++++ b/tests/rescue/http.test.mjs
+@@ -7,9 +7,9 @@ import { scheduledRescue } from '../../src/lib/rescue/maintenance.mjs';
+ import { csvCell } from '../../src/lib/rescue/operations.mjs';
+ import { sanitizeJpeg } from '../../src/lib/rescue/storage.mjs';
+ import { encryptPush, b64url } from '../../src/lib/rescue/push.mjs';
+-function fixture() { const sqlite = new DatabaseSync(':memory:'); for (const f of readdirSync(new URL('../../migrations/rescue/', import.meta.url)).sort())
++function fixture() { const sqlite = new DatabaseSync(':memory:'); for (const f of readdirSync(new URL('../../migrations/', import.meta.url)).sort())
+     if (f.endsWith('.sql'))
+-        sqlite.exec(readFileSync(new URL('../../migrations/rescue/' + f, import.meta.url), 'utf8')); const wrap = (q, args = []) => ({ bind: (...a) => wrap(q, a), first: async () => sqlite.prepare(q).get(...args) || null, all: async () => ({ results: sqlite.prepare(q).all(...args), success: true }), run: async () => { const r = sqlite.prepare(q).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; }, execute: () => { const r = sqlite.prepare(q).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; } }); const db = { prepare: q => wrap(q), batch: async (statements) => { sqlite.exec('BEGIN'); try {
++        sqlite.exec(readFileSync(new URL('../../migrations/' + f, import.meta.url), 'utf8')); const wrap = (q, args = []) => ({ bind: (...a) => wrap(q, a), first: async () => sqlite.prepare(q).get(...args) || null, all: async () => ({ results: sqlite.prepare(q).all(...args), success: true }), run: async () => { const r = sqlite.prepare(q).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; }, execute: () => { const r = sqlite.prepare(q).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; } }); const db = { prepare: q => wrap(q), batch: async (statements) => { sqlite.exec('BEGIN'); try {
+         const results = statements.map(x => x.execute());
+         sqlite.exec('COMMIT');
+         return results;
+@@ -17,7 +17,7 @@ function fixture() { const sqlite = new DatabaseSync(':memory:'); for (const f o
+     catch (e) {
+         sqlite.exec('ROLLBACK');
+         throw e;
+-    } } }; const env = { RESCUE_DB: db, RESCUE_ENABLED: 'true', RESCUE_SECRET: 'test-secret-only-for-tests-0123456789', RESCUE_BOOTSTRAP_ADMIN_ID: 'admin' }; const admin = { id: 'admin', role: 50 }, dispatcher = { id: 'dispatch', role: 40 }, staff = { id: 'staff', role: 10 }, other = { id: 'other', role: 10 }; let cookie = ''; async function call(path, { method = 'GET', body, user, customer = true, headers = {}, useCookie = true } = {}) { const full = 'https://rescue.example/api/' + (customer ? 'rescue/' : 'staff/rescue/') + path; const url = new URL(full); const request = new Request(url, { method, headers: { origin: url.origin, 'x-vq-rescue': '1', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(useCookie && cookie ? { cookie } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }); const resp = await handleRescue({ request, url, locals: { user }, params: { path: path.split('?')[0] } }, env, !customer); const newCookie = resp.headers.get('set-cookie'); if (newCookie) {
++    } } }; const env = { DB: db, RESCUE_ENABLED: 'true', RESCUE_SECRET: 'test-secret-only-for-tests-0123456789', RESCUE_BOOTSTRAP_ADMIN_ID: 'admin' }; const admin = { id: 'admin', role: 50 }, dispatcher = { id: 'dispatch', role: 40 }, staff = { id: 'staff', role: 10 }, other = { id: 'other', role: 10 }; let cookie = ''; async function call(path, { method = 'GET', body, user, customer = true, headers = {}, useCookie = true } = {}) { const full = 'https://rescue.example/api/' + (customer ? 'rescue/' : 'staff/rescue/') + path; const url = new URL(full); const request = new Request(url, { method, headers: { origin: url.origin, 'x-vq-rescue': '1', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(useCookie && cookie ? { cookie } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }); const resp = await handleRescue({ request, url, locals: { user }, params: { path: path.split('?')[0] } }, env, !customer); const newCookie = resp.headers.get('set-cookie'); if (newCookie) {
+     const pair = newCookie.split(';')[0];
+     cookie = [...cookie.split('; ').filter(x => x && x.split('=')[0] !== pair.split('=')[0]), pair].join('; ');
+ } return { status: resp.status, data: resp.headers.get('content-type')?.includes('json') ? await resp.json() : await resp.text() }; } const publicPost = (p, b) => call(p, { method: 'POST', body: b }); const management = (p, b, user = admin, method = b === undefined ? 'GET' : 'POST') => call(p, { method, body: b, user, customer: false }); return { sqlite, db, env, call, publicPost, management, admin, dispatcher, staff, other }; }
+diff --git a/tests/rescue/monolith.test.mjs b/tests/rescue/monolith.test.mjs
+new file mode 100644
+index 0000000..61172a2
+--- /dev/null
++++ b/tests/rescue/monolith.test.mjs
+@@ -0,0 +1,38 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { DatabaseSync } from 'node:sqlite';
++import { readFileSync, readdirSync } from 'node:fs';
++import { handleRescue } from '../../src/lib/rescue/http.mjs';
++import { scheduledRescue } from '../../src/lib/rescue/maintenance.mjs';
++
++const migrationDir = new URL('../../migrations/', import.meta.url);
++const files = readdirSync(migrationDir).filter(f => f.endsWith('.sql')).sort();
++const apply = (db, entries) => entries.forEach(f => db.exec(readFileSync(new URL(f, migrationDir), 'utf8')));
++
++test('shared DB upgrade preserves existing website records and creates exactly 23 rescue tables', () => {
++  const db = new DatabaseSync(':memory:');
++  try {
++    apply(db, files.filter(f => !f.includes('-vq-rescue-')));
++    db.exec('CREATE TABLE cms_fixture(id TEXT PRIMARY KEY, content TEXT); INSERT INTO cms_fixture VALUES(\'page1\',\'existing content\');');
++    db.prepare('INSERT INTO vq_service_requests(id,kind,customer_name,phone,payload) VALUES(?,?,?,?,?)').run('booking1','booking','Customer','0900000000','{}');
++    const before = db.prepare('SELECT * FROM vq_service_requests').all();
++    const oldSchema = db.prepare("SELECT name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name").all();
++    const rescue = files.filter(f => f.includes('-vq-rescue-'));
++    assert.equal(rescue.length, 7);
++    apply(db, rescue);
++    assert.deepEqual(db.prepare('SELECT * FROM vq_service_requests').all(), before);
++    assert.equal(db.prepare('SELECT content FROM cms_fixture').get().content,'existing content');
++    for (const obj of oldSchema) assert.equal(db.prepare('SELECT sql FROM sqlite_schema WHERE name=?').get(obj.name).sql,obj.sql);
++    assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_schema WHERE type='table' AND name LIKE 'rescue_%'").get().n,23);
++    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
++  } finally { db.close(); }
++});
++
++test('legacy rescue binding blocks API and maintenance before any shared DB access', async () => {
++  const db = { prepare(){ throw new Error('unexpected query'); } };
++  const env = { DB:db, RESCUE_DB:db, RESCUE_ENABLED:'true', RESCUE_SECRET:'test-secret-only-0123456789-0123456789' };
++  const url = new URL('https://example.test/api/rescue/config');
++  const res = await handleRescue({request:new Request(url),url,params:{path:'config'},locals:{}},env);
++  assert.equal(res.status,503);
++  await scheduledRescue(env);
++});

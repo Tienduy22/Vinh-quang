@@ -1,0 +1,130 @@
+---
+import { ArchiveFilterScroller } from "@components/navigation";
+import { ContentHeader } from "@components/content";
+import { PostCard, type PostCardDataProps } from "@components/post";
+import { Container, Grid, Section, Stack } from "@structure";
+
+interface ArchiveLink {
+	label: string;
+	href: string;
+}
+
+interface Labels {
+	eyebrow: string;
+	title: string;
+	summary: string;
+	topicsNavigation: string;
+	all: string;
+	empty: string;
+	firstPage: string;
+	nextPage: string;
+	pagination: string;
+	author: string;
+	published: string;
+	readingTime: string;
+	readingTimeUnit: string;
+	category: string;
+	tags: string;
+}
+
+interface Props {
+	posts?: readonly PostCardDataProps[];
+	categories?: readonly ArchiveLink[];
+	allHref: string;
+	firstPageHref?: string;
+	nextPageHref?: string;
+	labels: Labels;
+}
+
+const {
+	posts = [],
+	categories = [],
+	allHref,
+	firstPageHref,
+	nextPageHref,
+	labels,
+} = Astro.props;
+---
+
+<Section space="md" class="archive-intro">
+	<Container width="wide">
+		<Stack gap="sm">
+			<p class="eyebrow">{labels.eyebrow}</p>
+			<ContentHeader title={labels.title} summary={labels.summary} />
+		</Stack>
+	</Container>
+</Section>
+
+<nav class="archive-filter-bar" aria-label={labels.topicsNavigation}>
+	<Container width="wide">
+		<ArchiveFilterScroller>
+			<a class="archive-filter-link" href={allHref} aria-current="page">{labels.all}</a>
+			{
+				categories.map((category) => (
+					<a class="archive-filter-link" href={category.href}>
+						{category.label}
+					</a>
+				))
+			}
+		</ArchiveFilterScroller>
+	</Container>
+</nav>
+
+<Section space="lg">
+	<Container width="wide">
+		<Stack gap="lg">
+			{
+				posts.length === 0 ? (
+					<p class="archive-empty">{labels.empty}</p>
+				) : (
+					<Grid columns={3} gap="none" class="archive-grid">
+						{posts.map((post, index) => (
+							<PostCard
+								imageLoading={index === 0 ? "eager" : "lazy"}
+								{...post}
+								headingLevel={2}
+								metaFields={["published", "readingTime", "categories"]}
+								metaShowLabels={false}
+								authorLabel={labels.author}
+								publishedLabel={labels.published}
+								readingTimeLabel={labels.readingTime}
+								readingTimeSuffix={labels.readingTimeUnit}
+								categoryLabel={labels.category}
+								tagsLabel={labels.tags}
+							/>
+						))}
+					</Grid>
+				)
+			}
+
+			{
+				(firstPageHref || nextPageHref) && (
+					<nav class="archive-pagination" aria-label={labels.pagination}>
+						{firstPageHref ? <a href={firstPageHref}>{labels.firstPage}</a> : <span />}
+						{nextPageHref && <a href={nextPageHref}>{labels.nextPage}</a>}
+					</nav>
+				)
+			}
+		</Stack>
+	</Container>
+</Section>
+
+<style>
+	.archive-pagination {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--spacing-4);
+		padding-top: var(--spacing-6);
+		border-top: 1px solid var(--color-border);
+	}
+
+	.archive-pagination a {
+		color: var(--color-text);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.archive-pagination a:hover {
+		color: var(--color-brand);
+	}
+</style>

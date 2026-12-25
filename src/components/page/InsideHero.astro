@@ -1,0 +1,12 @@
+---
+import { CmsPhoto, mediaDisplayLimit, resolveMediaUrl } from "@components/media";
+import type {MediaValue} from "emdash";
+interface Props {title:string; description?:string|null; image?:MediaValue|null; backgroundImage?:MediaValue|null; eyebrow?:string; textOnly?:boolean; kind?:string; breadcrumbs?:{label:string;href?:string}[];}
+const {title,description,image,backgroundImage,eyebrow,textOnly=false,kind="general",breadcrumbs=[]}=Astro.props;
+const backgroundUrl=resolveMediaUrl(backgroundImage);
+
+---
+<section class:list={["page-hero",textOnly&&"vq-page-hero-brands"]} data-page-kind={kind} style={backgroundUrl?`--vq-detail-hero: url(${JSON.stringify(backgroundUrl)})`:undefined}>
+ {image&&!textOnly&&<div class="background-photo vq-image-size-guard" style={mediaDisplayLimit(image)}><CmsPhoto image={image} loading="eager" decorative/></div>}
+ <div class="container"><div class="breadcrumbs">{breadcrumbs.map((b,i)=><>{i>0&&<span class="crumb-sep">/</span>}{b.href?<a href={b.href}>{b.label}</a>:<span class="current">{b.label}</span>}</>)}</div>{eyebrow&&<span class="eyebrow eyebrow-light">{eyebrow}</span>}<h1>{title}</h1>{description&&<p>{description}</p>}</div>
+</section>
